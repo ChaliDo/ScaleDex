@@ -1,19 +1,18 @@
 <p align="center">
-  <img src="./public/images/branding/scaledex-banner.png" alt="ScaleDex" width="100%" />
+  <img src="public/images/branding/scaledex-banner.png" alt="ScaleDex Banner" width="100%">
 </p>
 
 <h1 align="center">ScaleDex</h1>
 
-<p align="center">
-  <strong>Pokémon Scale World Collection Tracker</strong>
-</p>
+<p align="center"><strong>Pokémon Scale World Collection Tracker</strong></p>
+<p align="center">Track your figures. Complete your sets. Build your Scale World collection.</p>
 
 <p align="center">
-  Track your figures. Complete your sets. Build your Scale World collection.
-</p>
-
-<p align="center">
-  🇬🇧 English &nbsp;•&nbsp; <a href="#-türkçe">🇹🇷 Türkçe</a>
+  <a href="https://scaledex-production.web.app">🌐 Live App</a>
+  &nbsp;•&nbsp;
+  <a href="#-english">🇬🇧 English</a>
+  &nbsp;•&nbsp;
+  <a href="#-türkçe">🇹🇷 Türkçe</a>
 </p>
 
 ---
@@ -26,6 +25,8 @@
 
 The goal is simple: provide one place where collectors can browse the Pokémon Scale World catalogue, keep track of the figures they own, see what they are missing, and monitor their progress across regions and sets.
 
+**🌐 Live application:** https://scaledex-production.web.app
+
 ---
 
 ## ✨ Features
@@ -37,11 +38,11 @@ The goal is simple: provide one place where collectors can browse the Pokémon S
 - 📊 View collection statistics and progress
 - 🌍 Browse releases by Pokémon region
 - 🖼️ Figure, set, and package images
-- 📦 Support for physical package variants
+- 📦 Support for package variants
 - 👥 View friends' collections
 - 🌙 Light and dark themes
 - 🇬🇧 English and 🇹🇷 Turkish language support
-- ☁️ Firebase Authentication and cloud collection storage
+- ☁️ Firebase Authentication and Cloud Firestore
 - 📱 Responsive interface for desktop and mobile
 
 ---
@@ -91,14 +92,21 @@ Create a production build:
 
 ---
 
+## 🌐 Deployment
+
+ScaleDex is deployed using **Firebase Hosting**.
+
+**Live application:** https://scaledex-production.web.app
+
+---
+
 ## 🙏 Acknowledgements
 
 Special thanks to the contributors and editors of the **NamuWiki Pokémon Scale World page**.
 
 The information collected there was a very helpful reference while researching and organizing the Pokémon Scale World product catalogue for ScaleDex.
 
-**Reference:**
-
+**Reference:**  
 https://en.namu.wiki/w/%ED%8F%AC%EC%BC%93%EB%AA%AC%20%EC%8A%A4%EC%BC%80%EC%9D%BC%20%EC%9B%94%EB%93%9C
 
 ScaleDex is also made possible by the wider Pokémon Scale World collector community, whose shared knowledge helps document releases, package variations, and figures.
@@ -109,16 +117,7 @@ ScaleDex is also made possible by the wider Pokémon Scale World collector commu
 
 ScaleDex is a collector-driven project.
 
-If you notice:
-
-- Incorrect catalogue information
-- A missing figure or set
-- An incorrect image
-- A missing package variant
-- A typo or translation issue
-- Any other catalogue problem
-
-feel free to open an issue or contribute a correction through GitHub.
+If you notice incorrect catalogue information, a missing figure or set, an incorrect image, a missing package variant, or a typo/translation issue, feel free to open an issue or contribute a correction through GitHub.
 
 Collector knowledge is especially valuable for keeping the catalogue accurate as new releases appear.
 
@@ -128,7 +127,7 @@ Collector knowledge is especially valuable for keeping the catalogue accurate as
 
 **ScaleDex is an independent, unofficial, fan-made project created for Pokémon Scale World collectors.**
 
-ScaleDex is not affiliated with, endorsed by, sponsored by, or officially associated with **The Pokémon Company, Nintendo, Game Freak, Creatures Inc., or Bandai**.
+ScaleDex is not affiliated with, endorsed by, sponsored by, or officially associated with **The Pokémon Company, Nintendo, Game Freak, Creatures Inc., Bandai, or Bandai Spirits**.
 
 Pokémon, Pokémon character names, Pokémon Scale World, related trademarks, product names, and imagery belong to their respective owners.
 
@@ -138,21 +137,15 @@ This project is intended as a collection-management and catalogue tool for fans 
 
 ---
 
-## ❤️ Made for Collectors
-
-ScaleDex was created by a collector, for collectors.
-
-**Track. Collect. Discover.**
-
----
-
 # 🇹🇷 Türkçe
 
 ## 🔴 ScaleDex Hakkında
 
-**ScaleDex**, özellikle **Pokémon Scale World** figür serisi koleksiyoncuları için geliştirilmiş, hayran yapımı bir koleksiyon takip uygulamasıdır.
+**ScaleDex**, özellikle **Pokémon Scale World** figür serisi koleksiyoncuları için geliştirilmiş, bağımsız ve hayran yapımı bir koleksiyon takip uygulamasıdır.
 
 Amaç basit: Pokémon Scale World kataloğunu tek bir yerde görüntüleyebilmek, sahip olduğunuz figürleri işaretlemek, koleksiyonunuzda eksik olanları görmek ve bölgeler ile setlerdeki ilerlemenizi takip etmek.
+
+**🌐 Canlı uygulama:** https://scaledex-production.web.app
 
 ---
 
@@ -169,7 +162,7 @@ Amaç basit: Pokémon Scale World kataloğunu tek bir yerde görüntüleyebilmek
 - 👥 Arkadaşların koleksiyonlarını görüntüleme
 - 🌙 Açık ve koyu tema
 - 🇬🇧 İngilizce ve 🇹🇷 Türkçe dil desteği
-- ☁️ Firebase Authentication ve bulut tabanlı koleksiyon kaydı
+- ☁️ Firebase Authentication ve Cloud Firestore
 - 📱 Masaüstü ve mobil cihazlara uyumlu arayüz
 
 ---
@@ -219,14 +212,21 @@ Production build oluşturun:
 
 ---
 
+## 🌐 Yayın
+
+ScaleDex **Firebase Hosting** üzerinde yayınlanmaktadır.
+
+**Canlı uygulama:** https://scaledex-production.web.app
+
+---
+
 ## 🙏 Teşekkürler
 
 **NamuWiki Pokémon Scale World sayfasının** katkıda bulunanlarına ve editörlerine özel olarak teşekkür ederim.
 
 Burada derlenen bilgiler, ScaleDex için Pokémon Scale World ürün kataloğunu araştırırken ve düzenlerken oldukça faydalı bir referans oldu.
 
-**Kaynak:**
-
+**Kaynak:**  
 https://en.namu.wiki/w/%ED%8F%AC%EC%BC%93%EB%AA%AC%20%EC%8A%A4%EC%BC%80%EC%9D%BC%20%EC%9B%94%EB%93%9C
 
 Ayrıca ürünler, paket varyasyonları ve figürler hakkında bilgi paylaşarak Pokémon Scale World arşivinin gelişmesine katkı sağlayan koleksiyoncu topluluğuna teşekkürler.
@@ -237,16 +237,7 @@ Ayrıca ürünler, paket varyasyonları ve figürler hakkında bilgi paylaşarak
 
 ScaleDex koleksiyoncu odaklı bir projedir.
 
-Eğer aşağıdakilerden birini fark ederseniz:
-
-- Hatalı katalog bilgisi
-- Eksik figür veya set
-- Yanlış görsel
-- Eksik paket varyantı
-- Yazım veya çeviri hatası
-- Katalogla ilgili başka bir sorun
-
-GitHub üzerinden issue açabilir veya düzeltme için katkıda bulunabilirsiniz.
+Hatalı katalog bilgisi, eksik figür veya set, yanlış görsel, eksik paket varyantı ya da yazım/çeviri hatası fark ederseniz GitHub üzerinden issue açabilir veya düzeltme için katkıda bulunabilirsiniz.
 
 Özellikle yeni ürünler çıktıkça koleksiyoncuların bilgisi kataloğun doğru ve güncel tutulması için oldukça değerlidir.
 
@@ -256,7 +247,7 @@ GitHub üzerinden issue açabilir veya düzeltme için katkıda bulunabilirsiniz
 
 **ScaleDex, Pokémon Scale World koleksiyoncuları için geliştirilmiş bağımsız, resmi olmayan ve hayran yapımı bir projedir.**
 
-ScaleDex; **The Pokémon Company, Nintendo, Game Freak, Creatures Inc. veya Bandai** ile bağlantılı değildir, bu şirketler tarafından desteklenmemekte, sponsor olunmamakta veya resmi olarak onaylanmamaktadır.
+ScaleDex; **The Pokémon Company, Nintendo, Game Freak, Creatures Inc., Bandai veya Bandai Spirits** ile bağlantılı değildir, bu şirketler tarafından desteklenmemekte, sponsor olunmamakta veya resmi olarak onaylanmamaktadır.
 
 Pokémon, Pokémon karakter isimleri, Pokémon Scale World, ilgili ticari markalar, ürün isimleri ve görseller kendi hak sahiplerine aittir.
 
@@ -266,8 +257,11 @@ Bu proje, hayranlar ve koleksiyoncular için bir koleksiyon yönetimi ve katalog
 
 ---
 
-## ❤️ Koleksiyoncular İçin
+<p align="center">
+  <img src="public/images/branding/scaledex-logo-transparent.png" alt="ScaleDex Logo" width="90">
+</p>
 
-ScaleDex bir koleksiyoncu tarafından, koleksiyoncular için geliştirildi.
-
-**Track. Collect. Discover.**
+<p align="center">
+  <strong>ScaleDex</strong><br>
+  Track. Collect. Discover.
+</p>
