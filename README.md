@@ -1,16 +1,69 @@
-# React + Vite
+<p align="center">
+  <img src="./public/images/branding/scaledex-banner.png" alt="ScaleDex" width="100%" />
+</p>
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+<h1 align="center">ScaleDex</h1>
 
-Currently, two official plugins are available:
+<p align="center">
+  A collection tracker built for Pokémon Scale World collectors.
+</p>
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+<p align="center">
+  Track your figures. Complete your sets. Build your Scale World collection.
+</p>
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 🔴 About ScaleDex
 
-## Expanding the Oxlint configuration
+**ScaleDex** is a fan-made collection tracker designed specifically for collectors of the **Pokémon Scale World** figure series.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The goal is simple: provide one place where collectors can browse the Pokémon Scale World catalogue, keep track of the figures they own, see what they are missing, and monitor their progress across regions and sets.
+
+---
+
+## ✨ Features
+
+- 📦 Browse Pokémon Scale World sets
+- 🔎 Search the figure catalogue
+- ✅ Mark individual figures as owned
+- 🧩 Track complete and incomplete sets
+- 📊 View collection statistics and progress
+- 🌍 Browse releases by Pokémon region
+- 🖼️ Figure, set and package images
+- 📦 Support for package variants
+- 👥 View friends' collections
+- 🌙 Light and dark themes
+- 🇬🇧 English and 🇹🇷 Turkish language support
+- ☁️ Firebase authentication and cloud collection storage
+- 📱 Responsive interface for desktop and mobile
+
+---
+
+## 🗺️ Regions
+
+ScaleDex currently contains catalogue support for releases across:
+
+**Kanto · Johto · Hoenn · Sinnoh · Unova · Kalos · Alola · Galar · Hisui · Paldea**
+
+The catalogue can continue to grow as new Pokémon Scale World products are released.
+
+---
+
+## 🛠️ Built With
+
+- React
+- Vite
+- Firebase Authentication
+- Cloud Firestore
+- JavaScript
+- CSS
+
+---
+
+## 🚀 Running Locally
+
+Clone the repository:
+
+```bash
+git clone https://github.com/ChaliDo/ScaleDex.git
