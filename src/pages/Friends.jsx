@@ -454,8 +454,8 @@ function Friends() {
       ) {
         setError(
           isTurkish
-            ? "Bu senin kendi Trainer Code'un. Kendini arkadaş eklemek biraz fazla özgüven olurdu. 😄"
-            : "That's your own Trainer Code. Adding yourself would be impressively confident. 😄"
+            ? "Bu senin kendi Trainer Code'un."
+            : "That's your own Trainer Code."
         );
 
         return;
@@ -936,6 +936,7 @@ function Friends() {
 
             <button
               type="button"
+              className="trainer-code-copy-button"
               onClick={
                 handleCopyMyCode
               }

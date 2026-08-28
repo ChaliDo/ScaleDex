@@ -5,9 +5,10 @@ import {
 } from "react";
 
 import {
-  createEmptyCollection,
+  createEmptyCollectionResult,
   subscribeToCollection,
 } from "../services/collectionService";
+
 
 export function useCollection(
   userUid
@@ -16,42 +17,56 @@ export function useCollection(
     collectionData,
     setCollectionData,
   ] = useState(
-    createEmptyCollection()
+    createEmptyCollectionResult()
   );
+
 
   const [
     collectionLoading,
     setCollectionLoading,
   ] = useState(true);
 
+
   const [
     collectionError,
     setCollectionError,
   ] = useState("");
 
+
   useEffect(() => {
     if (!userUid) {
       setCollectionData(
-        createEmptyCollection()
+        createEmptyCollectionResult()
       );
 
       setCollectionLoading(
         false
       );
 
-      setCollectionError("");
+      setCollectionError(
+        ""
+      );
 
       return undefined;
     }
 
-    setCollectionLoading(true);
-    setCollectionError("");
+
+    setCollectionLoading(
+      true
+    );
+
+    setCollectionError(
+      ""
+    );
+
 
     const unsubscribe =
       subscribeToCollection(
         userUid,
 
-        (nextCollection) => {
+        (
+          nextCollection
+        ) => {
           setCollectionData(
             nextCollection
           );
@@ -59,18 +74,30 @@ export function useCollection(
           setCollectionLoading(
             false
           );
+
+          /*
+           * Offline snapshot başarıyla geldiyse eski network
+           * hatasını ekranda tutmuyoruz.
+           */
+          setCollectionError(
+            ""
+          );
         },
 
-        (error) => {
+        (
+          error
+        ) => {
           console.error(
             "Collection could not be loaded:",
             error
           );
 
+
           setCollectionError(
             error?.message ||
-              "Collection could not be loaded."
+            "Collection could not be loaded."
           );
+
 
           setCollectionLoading(
             false
@@ -78,66 +105,113 @@ export function useCollection(
         }
       );
 
+
     return unsubscribe;
+
   }, [
     userUid,
   ]);
 
-  /*
-   * Backwards compatibility.
-   *
-   * Eski ekranlarımız:
-   *
-   * ownedFigures[figureId] === true
-   *
-   * şeklinde kontrol yaptığı için
-   * ownedFigureIds dizisini ayrıca
-   * object/map haline getiriyoruz.
-   */
+
+  /* =======================================================
+     LEGACY OWNED FIGURE MAP
+  ======================================================= */
+
   const ownedFigures =
-    useMemo(() => {
-      const result = {};
+    useMemo(
+      () => {
+        const result =
+          {};
 
-      (
+
+        (
+          collectionData
+            .ownedFigureIds ||
+          []
+        ).forEach(
+          (
+            figureId
+          ) => {
+            result[
+              figureId
+            ] =
+              true;
+          }
+        );
+
+
+        return result;
+      },
+
+      [
         collectionData
-          .ownedFigureIds || []
-      ).forEach(
-        (figureId) => {
-          result[figureId] =
-            true;
-        }
-      );
+          .ownedFigureIds,
+      ]
+    );
 
-      return result;
-    }, [
-      collectionData
-        .ownedFigureIds,
-    ]);
+
+  /* =======================================================
+     OFFLINE STATE
+  ======================================================= */
+
+  const collectionSource =
+    collectionData.source ||
+    "empty";
+
+
+  const collectionFromCache =
+    collectionData.fromCache ===
+    true;
+
+
+  const collectionLastSyncedAt =
+    collectionData.lastSyncedAt ||
+    null;
+
+
+  const collectionOffline =
+    collectionSource ===
+      "offline-snapshot" ||
+    collectionSource ===
+      "firestore-cache";
+
 
   return {
     collectionData,
 
     ownedSetIds:
       collectionData
-        .ownedSetIds || [],
+        .ownedSetIds ||
+      [],
 
     ownedPackageIds:
       collectionData
-        .ownedPackageIds || [],
+        .ownedPackageIds ||
+      [],
 
     ownedFigureIds:
       collectionData
-        .ownedFigureIds || [],
+        .ownedFigureIds ||
+      [],
 
-    /*
-     * Eski SetDetails kodunun
-     * çalışmaya devam etmesi için.
-     */
     ownedFigures,
 
     collectionLoading,
     collectionError,
+
+    /*
+     * Yeni offline metadata
+     */
+
+    collectionSource,
+
+    collectionFromCache,
+
+    collectionOffline,
+
+    collectionLastSyncedAt,
   };
 }
+
 
 export default useCollection;

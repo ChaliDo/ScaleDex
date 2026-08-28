@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useState,
 } from "react";
 
@@ -29,6 +30,10 @@ import {
 import {
   runCatalogHealthCheck,
 } from "../services/catalogHealthService";
+
+import {
+  getAdminAppStats,
+} from "../services/adminStatsService";
 
 export const ADMIN_UID =
   "gfWu8OkoaMP7jifEzRrxO8YqcZ22";
@@ -74,11 +79,110 @@ function Admin() {
     setError,
   ] = useState("");
 
+
+  const [
+    appStats,
+    setAppStats,
+  ] = useState(null);
+
+
+  const [
+    statsLoading,
+    setStatsLoading,
+  ] = useState(true);
+
+
+  const [
+    statsError,
+    setStatsError,
+  ] = useState("");
+
+
   const isTurkish =
     language === "tr";
 
   const isAdmin =
     user?.uid === ADMIN_UID;
+
+
+  useEffect(() => {
+    let cancelled =
+      false;
+
+
+    async function loadAppStats() {
+      if (!isAdmin) {
+        setStatsLoading(
+          false
+        );
+
+        return;
+      }
+
+
+      setStatsLoading(
+        true
+      );
+
+      setStatsError(
+        ""
+      );
+
+
+      try {
+        const stats =
+          await getAdminAppStats();
+
+
+        if (!cancelled) {
+          setAppStats(
+            stats
+          );
+        }
+
+      } catch (
+        loadError
+      ) {
+        console.error(
+          "Admin app stats could not be loaded:",
+          loadError
+        );
+
+
+        if (!cancelled) {
+          setStatsError(
+            loadError?.message ||
+            (
+              isTurkish
+                ? "Uygulama istatistikleri yüklenemedi."
+                : "App statistics could not be loaded."
+            )
+          );
+        }
+
+      } finally {
+        if (!cancelled) {
+          setStatsLoading(
+            false
+          );
+        }
+      }
+    }
+
+
+    loadAppStats();
+
+
+    return () => {
+      cancelled =
+        true;
+    };
+
+  }, [
+    isAdmin,
+    isTurkish,
+  ]);
+
 
   async function handleSeedRegions() {
     if (
@@ -286,6 +390,67 @@ function Admin() {
           ADMIN
         </span>
       </header>
+
+
+      <section className="admin-analytics-section">
+
+        <div className="admin-analytics-heading">
+
+          <div>
+            <p className="section-eyebrow">
+              {isTurkish
+                ? "UYGULAMA İSTATİSTİKLERİ"
+                : "APP ANALYTICS"}
+            </p>
+
+            <h2>
+              {isTurkish
+                ? "ScaleDex Kullanımı"
+                : "ScaleDex Usage"}
+            </h2>
+          </div>
+
+        </div>
+
+
+        <div className="admin-analytics-grid">
+
+          <article className="admin-analytics-card">
+
+            <span>
+              {isTurkish
+                ? "Kayıtlı Kullanıcı"
+                : "Registered Users"}
+            </span>
+
+            <strong>
+              {statsLoading
+                ? "..."
+                : (
+                    appStats?.totalUsers ??
+                    0
+                  )}
+            </strong>
+
+            <small>
+              {isTurkish
+                ? "ScaleDex hesabı oluşturmuş toplam kullanıcı"
+                : "Total users who have created a ScaleDex account"}
+            </small>
+
+          </article>
+
+        </div>
+
+
+        {statsError && (
+          <p className="admin-message admin-message-error">
+            {statsError}
+          </p>
+        )}
+
+      </section>
+
 
       <section className="admin-cms-grid">
         <AdminCmsCard

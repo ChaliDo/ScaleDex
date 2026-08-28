@@ -15,6 +15,9 @@ export const COLLECTION_FILTER_STATUS = {
   OWNED:
     "owned",
 
+  PARTIAL:
+    "partial",
+
   MISSING:
     "missing",
 };
@@ -32,6 +35,22 @@ export const COLLECTION_FILTER_TYPE = {
 
   FIGURE:
     "figure",
+};
+
+
+/* =========================================================
+   ITEM STATUS
+========================================================= */
+
+export const COLLECTION_ITEM_STATUS = {
+  OWNED:
+    "owned",
+
+  PARTIAL:
+    "partial",
+
+  MISSING:
+    "missing",
 };
 
 
@@ -246,13 +265,6 @@ function createFiguresBySet(
 
 /* =========================================================
    FIGURE OWN SEARCH TEXT
-
-   IMPORTANT:
-   Buraya paket adı / paket ID eklemiyoruz.
-
-   Böylece Riolu araması Riolu'yu bulur ama aynı
-   paketteki Shinx ve Glaceon sırf paket ilişkisi
-   yüzünden figür sonucu olarak gelmez.
 ========================================================= */
 
 function createFigureOwnSearchText(
@@ -485,10 +497,6 @@ export function createPackageFilterItems({
               : [];
 
 
-          /* =================================================
-             VARIANT PACKAGE
-          ================================================= */
-
           if (
             variants.length >
             0
@@ -514,6 +522,12 @@ export function createPackageFilterItems({
                   getFigureSearchTokens(
                     figureIds,
                     figureLookup
+                  );
+
+
+                const owned =
+                  ownedIdSet.has(
+                    ownershipId
                   );
 
 
@@ -581,10 +595,12 @@ export function createPackageFilterItems({
                       variant
                     ),
 
-                  owned:
-                    ownedIdSet.has(
-                      ownershipId
-                    ),
+                  owned,
+
+                  status:
+                    owned
+                      ? COLLECTION_ITEM_STATUS.OWNED
+                      : COLLECTION_ITEM_STATUS.MISSING,
 
                   searchText,
 
@@ -603,10 +619,6 @@ export function createPackageFilterItems({
           }
 
 
-          /* =================================================
-             FIXED PACKAGE
-          ================================================= */
-
           const ownershipId =
             createPackageOwnershipId(
               setNumber,
@@ -624,6 +636,12 @@ export function createPackageFilterItems({
             getFigureSearchTokens(
               figureIds,
               figureLookup
+            );
+
+
+          const owned =
+            ownedIdSet.has(
+              ownershipId
             );
 
 
@@ -680,10 +698,12 @@ export function createPackageFilterItems({
                 packageNumber
               ),
 
-            owned:
-              ownedIdSet.has(
-                ownershipId
-              ),
+            owned,
+
+            status:
+              owned
+                ? COLLECTION_ITEM_STATUS.OWNED
+                : COLLECTION_ITEM_STATUS.MISSING,
 
             searchText,
 
@@ -739,6 +759,12 @@ export function createFigureFilterItems({
         );
 
 
+      const owned =
+        ownedSet.has(
+          figureId
+        );
+
+
       return {
         key:
           `figure-${figureId}`,
@@ -757,15 +783,13 @@ export function createFigureFilterItems({
           ) ||
           figureId,
 
-        owned:
-          ownedSet.has(
-            figureId
-          ),
+        owned,
 
-        /*
-         * Yalnız figürün kendi bilgileri.
-         * Paket ilişkileri burada yok.
-         */
+        status:
+          owned
+            ? COLLECTION_ITEM_STATUS.OWNED
+            : COLLECTION_ITEM_STATUS.MISSING,
+
         searchText:
           createFigureOwnSearchText(
             figure
@@ -851,11 +875,66 @@ export function createSetFilterItems({
         );
 
 
-      const owned =
+      const productOwned =
         detail?.productOwned ===
-          true ||
+        true;
+
+
+      const contentsCompleted =
         detail?.contentsCompleted ===
-          true;
+        true;
+
+
+      const collected =
+        Number(
+          detail?.collected ||
+          0
+        );
+
+
+      const total =
+        Number(
+          detail?.total ||
+          0
+        );
+
+
+      const missing =
+        Number(
+          detail?.missing ||
+          0
+        );
+
+
+      const progress =
+        Number(
+          detail?.progress ||
+          0
+        );
+
+
+      let status =
+        COLLECTION_ITEM_STATUS.MISSING;
+
+
+      if (
+        productOwned ||
+        contentsCompleted
+      ) {
+        status =
+          COLLECTION_ITEM_STATUS.OWNED;
+
+      } else if (
+        collected > 0
+      ) {
+        status =
+          COLLECTION_ITEM_STATUS.PARTIAL;
+      }
+
+
+      const owned =
+        status ===
+        COLLECTION_ITEM_STATUS.OWNED;
 
 
       const setFigures =
@@ -872,12 +951,6 @@ export function createSetFilterItems({
         [];
 
 
-      /*
-       * Set kendi figürlerini ve paketlerini
-       * arama indeksinde bilir.
-       *
-       * Böylece Riolu araması ilgili seti bulabilir.
-       */
       const figureTokens =
         setFigures.flatMap(
           (figure) => [
@@ -954,37 +1027,19 @@ export function createSetFilterItems({
 
         owned,
 
-        progress:
-          Number(
-            detail?.progress ||
-            0
-          ),
+        status,
 
-        collected:
-          Number(
-            detail?.collected ||
-            0
-          ),
+        progress,
 
-        total:
-          Number(
-            detail?.total ||
-            0
-          ),
+        collected,
 
-        missing:
-          Number(
-            detail?.missing ||
-            0
-          ),
+        total,
 
-        productOwned:
-          detail?.productOwned ===
-          true,
+        missing,
 
-        contentsCompleted:
-          detail?.contentsCompleted ===
-          true,
+        productOwned,
+
+        contentsCompleted,
 
         searchText,
 
@@ -1007,11 +1062,6 @@ export function createCollectionFilterItems({
   effectiveOwnedFigureIds,
   ownedPackageIds = [],
 }) {
-  /*
-   * Önce paketler.
-   * Paketlerin kendi içindeki figür isimlerini
-   * arama indeksine eklemesi gerekiyor.
-   */
   const packageItems =
     createPackageFilterItems({
       packagesBySet,
@@ -1020,11 +1070,6 @@ export function createCollectionFilterItems({
     });
 
 
-  /*
-   * Figürler yalnız kendi bilgilerini bilir.
-   * Paket ilişkisini figür searchText'ine
-   * taşımıyoruz.
-   */
   const figureItems =
     createFigureFilterItems({
       figures,
@@ -1032,9 +1077,6 @@ export function createCollectionFilterItems({
     });
 
 
-  /*
-   * Set ise hem paketleri hem figürleri bilir.
-   */
   const setItems =
     createSetFilterItems({
       setProgressDetails,
@@ -1077,10 +1119,6 @@ export function filterCollectionItems({
     []
   ).filter(
     (item) => {
-      /* ===================================================
-         TYPE
-      =================================================== */
-
       if (
         type !==
           COLLECTION_FILTER_TYPE.ALL &&
@@ -1091,15 +1129,21 @@ export function filterCollectionItems({
       }
 
 
-      /* ===================================================
-         STATUS
-      =================================================== */
-
       if (
         status ===
           COLLECTION_FILTER_STATUS.OWNED &&
-        item.owned !==
-          true
+        item.status !==
+          COLLECTION_ITEM_STATUS.OWNED
+      ) {
+        return false;
+      }
+
+
+      if (
+        status ===
+          COLLECTION_FILTER_STATUS.PARTIAL &&
+        item.status !==
+          COLLECTION_ITEM_STATUS.PARTIAL
       ) {
         return false;
       }
@@ -1108,16 +1152,12 @@ export function filterCollectionItems({
       if (
         status ===
           COLLECTION_FILTER_STATUS.MISSING &&
-        item.owned ===
-          true
+        item.status !==
+          COLLECTION_ITEM_STATUS.MISSING
       ) {
         return false;
       }
 
-
-      /* ===================================================
-         SEARCH
-      =================================================== */
 
       if (
         normalizedQuery &&
@@ -1149,6 +1189,9 @@ export function getCollectionFilterCounts(
     owned:
       0,
 
+    partial:
+      0,
+
     missing:
       0,
 
@@ -1173,10 +1216,19 @@ export function getCollectionFilterCounts(
 
 
       if (
-        item.owned
+        item.status ===
+        COLLECTION_ITEM_STATUS.OWNED
       ) {
         counts.owned +=
           1;
+
+      } else if (
+        item.status ===
+        COLLECTION_ITEM_STATUS.PARTIAL
+      ) {
+        counts.partial +=
+          1;
+
       } else {
         counts.missing +=
           1;

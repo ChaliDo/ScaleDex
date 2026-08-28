@@ -6,6 +6,7 @@ import {
 
 import {
   Link,
+  useNavigate,
   useParams,
 } from "react-router-dom";
 
@@ -43,22 +44,23 @@ import {
   SET_EDITIONS,
 } from "../services/setService";
 
-
 function SetDetails() {
   const {
     setNumber,
   } = useParams();
 
 
+  const navigate =
+    useNavigate();
+
+
   const {
     user,
   } = useAuth();
 
-
   const {
     language,
   } = useLanguage();
-
 
   const {
     ownedFigures,
@@ -70,77 +72,56 @@ function SetDetails() {
     user?.uid
   );
 
-
   const [
     setData,
     setSetData,
   ] = useState(null);
-
 
   const [
     figures,
     setFigures,
   ] = useState([]);
 
-
   const [
     packages,
     setPackages,
   ] = useState([]);
-
 
   const [
     loading,
     setLoading,
   ] = useState(true);
 
-
   const [
     error,
     setError,
   ] = useState("");
-
 
   const [
     savingSet,
     setSavingSet,
   ] = useState(false);
 
-
   const [
     savingFigureId,
     setSavingFigureId,
   ] = useState("");
-
 
   const [
     savingPackageId,
     setSavingPackageId,
   ] = useState("");
 
-
   const isTurkish =
     language === "tr";
-
-
-  /* =======================================================
-     LOAD SET
-  ======================================================= */
 
   useEffect(() => {
     let cancelled =
       false;
 
-
     async function loadSetDetails() {
-      setLoading(
-        true
-      );
-
-      setError(
-        ""
-      );
-
+      setLoading(true);
+      setError("");
 
       try {
         const [
@@ -162,11 +143,9 @@ function SetDetails() {
             ),
           ]);
 
-
         if (cancelled) {
           return;
         }
-
 
         if (!nextSet) {
           setError(
@@ -178,11 +157,9 @@ function SetDetails() {
           return;
         }
 
-
         setSetData(
           nextSet
         );
-
 
         setFigures(
           Array.isArray(
@@ -192,62 +169,59 @@ function SetDetails() {
             : []
         );
 
-
         setPackages(
-          Array.isArray(
-            nextPackages
-          )
-            ? nextPackages
-            : []
-        );
+  (
+    Array.isArray(
+      nextPackages
+    )
+      ? nextPackages
+      : []
+  ).map(
+    (packageData) => ({
+      ...packageData,
 
-      } catch (
-        loadError
-      ) {
+      setNumber:
+        String(
+          nextSet?.setNumber ||
+          setNumber ||
+          ""
+        ).trim(),
+    })
+  )
+);
+      } catch (loadError) {
         console.error(
           "Set details could not be loaded:",
           loadError
         );
 
-
         if (!cancelled) {
           setError(
             loadError?.message ||
-            (
-              isTurkish
-                ? "Set yüklenemedi."
-                : "The set could not be loaded."
-            )
+              (
+                isTurkish
+                  ? "Set yüklenemedi."
+                  : "The set could not be loaded."
+              )
           );
         }
-
       } finally {
         if (!cancelled) {
-          setLoading(
-            false
-          );
+          setLoading(false);
         }
       }
     }
 
-
     loadSetDetails();
-
 
     return () => {
       cancelled =
         true;
     };
-
   }, [
     setNumber,
     isTurkish,
   ]);
-
-
-  /* =======================================================
-     BASIC SET DATA
-  ======================================================= */
 
   const normalizedSetNumber =
     String(
@@ -256,11 +230,9 @@ function SetDetails() {
       ""
     ).trim();
 
-
   const releaseStatus =
     setData?.releaseStatus ||
     RELEASE_STATUSES.RELEASED;
-
 
   const ownershipLocked =
     releaseStatus ===
@@ -268,242 +240,179 @@ function SetDetails() {
     releaseStatus ===
       RELEASE_STATUSES.CANCELLED;
 
-
-  /* =======================================================
-     OWNED SETS
-  ======================================================= */
-
   const ownedSetIdSet =
     useMemo(
       () =>
         new Set(
-          ownedSetIds ||
-          []
+          ownedSetIds || []
         ),
       [
         ownedSetIds,
       ]
     );
 
-
   const ownedPackageIdSet =
     useMemo(
       () =>
         new Set(
-          ownedPackageIds ||
-          []
+          ownedPackageIds || []
         ),
       [
         ownedPackageIds,
       ]
     );
 
-
   const setOwned =
     ownedSetIdSet.has(
       normalizedSetNumber
     );
 
-
-  /* =======================================================
-     FIGURES OWNED VIA PACKAGE
-  ======================================================= */
-
   const packageOwnedFigureIds =
-    useMemo(
-      () => {
-        const result =
-          new Set();
+    useMemo(() => {
+      const result =
+        new Set();
 
+      packages.forEach(
+        (packageData) => {
+          const packageNumber =
+            normalizePackageNumber(
+              packageData.packageNumber ||
+              packageData.id
+            );
 
-        packages.forEach(
-          (
-            packageData
-          ) => {
-            const packageNumber =
-              normalizePackageNumber(
-                packageData.packageNumber ||
-                packageData.id
-              );
+          if (!packageNumber) {
+            return;
+          }
 
-
-            if (!packageNumber) {
-              return;
-            }
-
-
-            /* =============================================
-               VARIANT PACKAGE
-            ============================================= */
-
-            if (
-              packageData.packageType ===
-              PACKAGE_TYPES.VARIANT
-            ) {
-              const variants =
-                Array.isArray(
-                  packageData.variants
-                )
-                  ? packageData.variants
-                  : [];
-
-
-              variants.forEach(
-                (
-                  variant
-                ) => {
-                  const variantId =
-                    String(
-                      variant.id ||
-                      ""
-                    )
-                      .trim()
-                      .toUpperCase();
-
-
-                  const ownershipId =
-                    createVariantPackageOwnershipId(
-                      normalizedSetNumber,
-                      packageNumber,
-                      variantId
-                    );
-
-
-                  if (
-                    !ownedPackageIdSet.has(
-                      ownershipId
-                    )
-                  ) {
-                    return;
-                  }
-
-
-                  const figureIds =
-                    Array.isArray(
-                      variant.figureIds
-                    )
-                      ? variant.figureIds
-                      : [];
-
-
-                  figureIds.forEach(
-                    (
-                      figureId
-                    ) => {
-                      result.add(
-                        figureId
-                      );
-                    }
-                  );
-                }
-              );
-
-
-              return;
-            }
-
-
-            /* =============================================
-               FIXED PACKAGE
-            ============================================= */
-
-            const ownershipId =
-              createFixedPackageOwnershipId(
-                normalizedSetNumber,
-                packageNumber
-              );
-
-
-            if (
-              !ownedPackageIdSet.has(
-                ownershipId
-              )
-            ) {
-              return;
-            }
-
-
-            const figureIds =
+          if (
+            packageData.packageType ===
+            PACKAGE_TYPES.VARIANT
+          ) {
+            const variants =
               Array.isArray(
-                packageData.figureIds
+                packageData.variants
               )
-                ? packageData.figureIds
+                ? packageData.variants
                 : [];
 
+            variants.forEach(
+              (variant) => {
+                const variantId =
+                  String(
+                    variant.id || ""
+                  )
+                    .trim()
+                    .toUpperCase();
 
-            figureIds.forEach(
-              (
-                figureId
-              ) => {
-                result.add(
-                  figureId
+                const ownershipId =
+                  createVariantPackageOwnershipId(
+                    normalizedSetNumber,
+                    packageNumber,
+                    variantId
+                  );
+
+                if (
+                  !ownedPackageIdSet.has(
+                    ownershipId
+                  )
+                ) {
+                  return;
+                }
+
+                const figureIds =
+                  Array.isArray(
+                    variant.figureIds
+                  )
+                    ? variant.figureIds
+                    : [];
+
+                figureIds.forEach(
+                  (figureId) => {
+                    result.add(
+                      figureId
+                    );
+                  }
                 );
               }
             );
+
+            return;
           }
-        );
 
+          const ownershipId =
+            createFixedPackageOwnershipId(
+              normalizedSetNumber,
+              packageNumber
+            );
 
-        return result;
-      },
-      [
-        packages,
-        normalizedSetNumber,
-        ownedPackageIdSet,
-      ]
-    );
+          if (
+            !ownedPackageIdSet.has(
+              ownershipId
+            )
+          ) {
+            return;
+          }
 
+          const figureIds =
+            Array.isArray(
+              packageData.figureIds
+            )
+              ? packageData.figureIds
+              : [];
 
-  /* =======================================================
-     EFFECTIVE OWNED FIGURES
-  ======================================================= */
-
-  const effectiveOwnedFigureIds =
-    useMemo(
-      () => {
-        const result =
-          new Set();
-
-
-        figures.forEach(
-          (
-            figure
-          ) => {
-            if (
-              setOwned ||
-              ownedFigures[
-                figure.id
-              ] === true ||
-              packageOwnedFigureIds.has(
-                figure.id
-              )
-            ) {
+          figureIds.forEach(
+            (figureId) => {
               result.add(
-                figure.id
+                figureId
               );
             }
+          );
+        }
+      );
+
+      return result;
+    }, [
+      packages,
+      normalizedSetNumber,
+      ownedPackageIdSet,
+    ]);
+
+  const effectiveOwnedFigureIds =
+    useMemo(() => {
+      const result =
+        new Set();
+
+      figures.forEach(
+        (figure) => {
+          if (
+            setOwned ||
+            ownedFigures[
+              figure.id
+            ] === true ||
+            packageOwnedFigureIds.has(
+              figure.id
+            )
+          ) {
+            result.add(
+              figure.id
+            );
           }
-        );
+        }
+      );
 
-
-        return result;
-      },
-      [
-        figures,
-        setOwned,
-        ownedFigures,
-        packageOwnedFigureIds,
-      ]
-    );
-
+      return result;
+    }, [
+      figures,
+      setOwned,
+      ownedFigures,
+      packageOwnedFigureIds,
+    ]);
 
   const ownedCount =
     effectiveOwnedFigureIds.size;
 
-
   const completionPercentage =
-    figures.length >
-    0
+    figures.length > 0
       ? Math.round(
           (
             ownedCount /
@@ -512,17 +421,11 @@ function SetDetails() {
         )
       : 0;
 
-
-  /* =======================================================
-     PRESENTATION DATA
-  ======================================================= */
-
   const edition =
     getEditionPresentation(
       setData?.edition,
       isTurkish
     );
-
 
   const releasePresentation =
     getReleasePresentation(
@@ -530,22 +433,10 @@ function SetDetails() {
       isTurkish
     );
 
-
   const rereleaseDates =
     normalizeRereleaseDates(
       setData?.rereleaseDates
     );
-
-
-  const setImageTransform =
-    getImageTransform(
-      setData
-    );
-
-
-  /* =======================================================
-     SET OWNERSHIP
-  ======================================================= */
 
   async function handleToggleSetOwned() {
     if (
@@ -557,11 +448,7 @@ function SetDetails() {
       return;
     }
 
-
-    setSavingSet(
-      true
-    );
-
+    setSavingSet(true);
 
     try {
       await setSetOwned({
@@ -574,33 +461,21 @@ function SetDetails() {
         owned:
           !setOwned,
       });
-
-    } catch (
-      saveError
-    ) {
+    } catch (saveError) {
       console.error(
         "Set ownership could not be saved:",
         saveError
       );
-
 
       window.alert(
         isTurkish
           ? "Set koleksiyon durumu kaydedilemedi."
           : "Set collection status could not be saved."
       );
-
     } finally {
-      setSavingSet(
-        false
-      );
+      setSavingSet(false);
     }
   }
-
-
-  /* =======================================================
-     FIGURE OWNERSHIP
-  ======================================================= */
 
   async function handleToggleFigureOwned(
     figure
@@ -618,17 +493,14 @@ function SetDetails() {
       return;
     }
 
-
     const currentlyOwned =
       ownedFigures[
         figure.id
       ] === true;
 
-
     setSavingFigureId(
       figure.id
     );
-
 
     try {
       await setFigureOwned({
@@ -641,33 +513,21 @@ function SetDetails() {
         owned:
           !currentlyOwned,
       });
-
-    } catch (
-      saveError
-    ) {
+    } catch (saveError) {
       console.error(
         "Figure ownership could not be saved:",
         saveError
       );
-
 
       window.alert(
         isTurkish
           ? "Figür koleksiyon durumu kaydedilemedi."
           : "Figure collection status could not be saved."
       );
-
     } finally {
-      setSavingFigureId(
-        ""
-      );
+      setSavingFigureId("");
     }
   }
-
-
-  /* =======================================================
-     PACKAGE OWNERSHIP
-  ======================================================= */
 
   async function handleTogglePackage({
     packageData,
@@ -683,18 +543,15 @@ function SetDetails() {
       return;
     }
 
-
     const packageNumber =
       normalizePackageNumber(
         packageData.packageNumber ||
         packageData.id
       );
 
-
     if (!packageNumber) {
       return;
     }
-
 
     const ownershipId =
       variantId
@@ -708,22 +565,18 @@ function SetDetails() {
             packageNumber
           );
 
-
     if (!ownershipId) {
       return;
     }
-
 
     const currentlyOwned =
       ownedPackageIdSet.has(
         ownershipId
       );
 
-
     setSavingPackageId(
       ownershipId
     );
-
 
     try {
       await setPackageOwned({
@@ -736,33 +589,21 @@ function SetDetails() {
         owned:
           !currentlyOwned,
       });
-
-    } catch (
-      saveError
-    ) {
+    } catch (saveError) {
       console.error(
         "Package ownership could not be saved:",
         saveError
       );
-
 
       window.alert(
         isTurkish
           ? "Paket koleksiyon durumu kaydedilemedi."
           : "Package collection status could not be saved."
       );
-
     } finally {
-      setSavingPackageId(
-        ""
-      );
+      setSavingPackageId("");
     }
   }
-
-
-  /* =======================================================
-     LOADING / ERROR
-  ======================================================= */
 
   if (
     loading ||
@@ -770,15 +611,12 @@ function SetDetails() {
   ) {
     return (
       <section className="catalogue-status-card">
-
         {isTurkish
           ? "Set yükleniyor..."
           : "Loading set..."}
-
       </section>
     );
   }
-
 
   if (
     error ||
@@ -786,58 +624,63 @@ function SetDetails() {
   ) {
     return (
       <section className="catalogue-status-card catalogue-error-card">
-
         {error ||
           collectionError}
-
       </section>
     );
   }
-
 
   if (!setData) {
     return (
       <section className="catalogue-status-card catalogue-error-card">
-
         {isTurkish
           ? "Set bilgisi bulunamadı."
           : "Set information could not be found."}
-
       </section>
     );
   }
 
-
-  /* =======================================================
-     PAGE
-  ======================================================= */
-
   return (
     <section className="set-details-page">
+      <button
+        type="button"
+        className="set-details-back-button"
+        onClick={
+          () => {
+            const routerHistoryIndex =
+              window.history.state
+                ?.idx;
 
-      <Link
-        to={
-          `/regions/${setData.regionId}`
+
+            if (
+              typeof routerHistoryIndex ===
+                "number" &&
+              routerHistoryIndex > 0
+            ) {
+              navigate(
+                -1
+              );
+
+              return;
+            }
+
+
+            navigate(
+              setData?.regionId
+                ? `/regions/${setData.regionId}`
+                : "/regions"
+            );
+          }
         }
-        className="set-details-back"
       >
-        ←{" "}
         {isTurkish
-          ? "Bölgeye dön"
-          : "Back to region"}
-      </Link>
-
-
-      {/* ===================================================
-          HERO
-      =================================================== */}
+          ? "Geri"
+          : "Back"}
+      </button>
 
       <header className="set-details-hero">
-
         <div className="set-details-image-frame">
-
           {setData.boxImagePath ? (
-
             <img
               src={
                 setData.boxImagePath
@@ -846,75 +689,53 @@ function SetDetails() {
                 setData.englishName ||
                 "Scale World set"
               }
-              style={{
-                transform:
-                  setImageTransform,
-              }}
             />
-
           ) : (
-
             <span>
               No Image
             </span>
-
           )}
-
         </div>
 
-
         <div className="set-details-copy">
-
           <div className="set-details-label-row">
-
             <p className="section-eyebrow">
               {isTurkish
                 ? "SCALE WORLD SETİ"
                 : "SCALE WORLD SET"}
             </p>
 
-
             <span
-              className={
-                `set-edition-badge ${edition.className}`
-              }
+              className={`set-edition-badge ${edition.className}`}
             >
               {edition.label}
             </span>
-
           </div>
 
-
           <div className="set-details-label-row">
-
             <span className="set-details-number">
               #{normalizedSetNumber}
             </span>
 
-
             <span
-              className={
-                `set-release-status set-release-status-${releaseStatus}`
-              }
+              className={`set-release-status set-release-status-${releaseStatus}`}
             >
               {releasePresentation}
             </span>
-
           </div>
-
 
           <h1>
             {setData.englishName}
           </h1>
 
-
           <p className="set-details-japanese">
-            {setData.japaneseProductName}
+            {
+              setData
+                .japaneseProductName
+            }
           </p>
 
-
           <div className="set-details-meta">
-
             <span>
               {isTurkish
                 ? "Bölge:"
@@ -924,26 +745,20 @@ function SetDetails() {
               )}
             </span>
 
-
             <span>
               {releaseStatus ===
               RELEASE_STATUSES.UPCOMING
-                ? (
-                    isTurkish
-                      ? "Planlanan:"
-                      : "Planned:"
-                  )
-                : (
-                    isTurkish
-                      ? "Çıkış:"
-                      : "Release:"
-                  )}{" "}
+                ? isTurkish
+                  ? "Planlanan:"
+                  : "Planned:"
+                : isTurkish
+                  ? "Çıkış:"
+                  : "Release:"}{" "}
               {formatReleaseDate(
                 setData.releaseDate,
                 language
               )}
             </span>
-
 
             <span>
               {figures.length}{" "}
@@ -952,69 +767,42 @@ function SetDetails() {
                 : "figures"}
             </span>
 
-
             <span>
               {packages.length}{" "}
               {isTurkish
                 ? "paket"
                 : "packages"}
             </span>
-
           </div>
-
-
-          {/* ===============================================
-              REISSUES
-          =============================================== */}
 
           {rereleaseDates.length >
             0 && (
-
             <section className="set-rerelease-section">
-
               <span className="set-rerelease-title">
                 {isTurkish
                   ? "Tekrar Üretim"
                   : "Reissues"}
               </span>
 
-
               <div className="set-rerelease-list">
-
                 {rereleaseDates.map(
-                  (
-                    date
-                  ) => (
-
+                  (date) => (
                     <span
-                      key={
-                        date
-                      }
+                      key={date}
                     >
                       {formatReleaseDate(
                         date,
                         language
                       )}
                     </span>
-
                   )
                 )}
-
               </div>
-
             </section>
-
           )}
 
-
-          {/* ===============================================
-              SET OWNERSHIP
-          =============================================== */}
-
           {user && (
-
             <div className="set-ownership-section">
-
               <button
                 type="button"
                 className={
@@ -1034,121 +822,79 @@ function SetDetails() {
                 }
               >
                 {savingSet
-                  ? (
-                      isTurkish
-                        ? "Kaydediliyor..."
-                        : "Saving..."
-                    )
+                  ? isTurkish
+                    ? "Kaydediliyor..."
+                    : "Saving..."
                   : ownershipLocked
                     ? releaseStatus ===
                       RELEASE_STATUSES.CANCELLED
-                      ? (
-                          isTurkish
-                            ? "İptal Edildi"
-                            : "Cancelled"
-                        )
-                      : (
-                          isTurkish
-                            ? "Henüz Çıkmadı"
-                            : "Not Released Yet"
-                        )
+                      ? isTurkish
+                        ? "İptal Edildi"
+                        : "Cancelled"
+                      : isTurkish
+                        ? "Henüz Çıkmadı"
+                        : "Not Released Yet"
                     : setOwned
-                      ? (
-                          isTurkish
-                            ? "✓ Koleksiyonumda"
-                            : "✓ In Collection"
-                        )
-                      : (
-                          isTurkish
-                            ? "Seti Koleksiyonuma Ekle"
-                            : "Add Set to Collection"
-                        )}
+                      ? isTurkish
+                        ? "✓ Koleksiyonumda"
+                        : "✓ In Collection"
+                      : isTurkish
+                        ? "Seti Koleksiyonuma Ekle"
+                        : "Add Set to Collection"}
               </button>
 
-
               {!ownershipLocked && (
-
                 <small>
-
                   {setOwned
-                    ? (
-                        isTurkish
-                          ? "Setin tamamı koleksiyonunda olduğu için içindeki tüm paketler ve figürler toplanmış sayılır."
-                          : "Because the complete set is in your collection, all packages and figures inside it count as collected."
-                      )
-                    : (
-                        isTurkish
-                          ? "Setin tamamı koleksiyonunda değilse paketleri veya figürleri aşağıdan ayrı ayrı ekleyebilirsin."
-                          : "If the complete set is not in your collection, you can add packages or individual figures below."
-                      )}
-
+                    ? isTurkish
+                      ? "Setin tamamı koleksiyonunda olduğu için içindeki tüm paketler ve figürler toplanmış sayılır."
+                      : "Because the complete set is in your collection, all packages and figures inside it count as collected."
+                    : isTurkish
+                      ? "Setin tamamı koleksiyonunda değilse paketleri veya figürleri aşağıdan ayrı ayrı ekleyebilirsin."
+                      : "If the complete set is not in your collection, you can add packages or individual figures below."}
                 </small>
-
               )}
-
             </div>
-
           )}
-
         </div>
 
-
-        {/* =================================================
-            PROGRESS
-        ================================================= */}
-
         <div className="set-details-progress-card">
-
           <strong>
             {completionPercentage}%
           </strong>
-
 
           <span>
             {ownedCount}/
             {figures.length}
           </span>
 
-
           <small>
             {isTurkish
               ? "toplandı"
               : "collected"}
           </small>
-
         </div>
-
       </header>
 
-
       <div className="set-details-progress-track">
-
         <div
           style={{
             width:
               `${completionPercentage}%`,
           }}
         />
-
       </div>
 
-
-      {/* ===================================================
-          PACKAGES
-      =================================================== */}
-
+      {packages.length > 0 && (
+        <>
       <section className="set-packages-section">
-
         <div className="section-heading-row">
-
           <div>
-
             <p className="section-eyebrow">
               {isTurkish
                 ? "FİZİKSEL PAKETLER"
                 : "PHYSICAL PACKAGES"}
             </p>
-
 
             <h2>
               {isTurkish
@@ -1156,60 +902,36 @@ function SetDetails() {
                 : "Packages"}
             </h2>
 
-
             <p>
-
-              {packages.length >
-              0
+              {packages.length > 0
                 ? setOwned
-                  ? (
-                      isTurkish
-                        ? "Setin tamamı koleksiyonunda olduğu için tüm paketler toplanmış sayılır."
-                        : "All packages count as collected because the complete set is in your collection."
-                    )
-                  : (
-                      isTurkish
-                        ? "Koleksiyonundaki paketleri ayrı ayrı işaretleyebilirsin."
-                        : "You can add the packages in your collection individually."
-                    )
-                : (
-                    isTurkish
-                      ? "Bu set için kayıtlı fiziksel paket bulunmuyor."
-                      : "No physical packages are registered for this set."
-                  )}
-
+                  ? isTurkish
+                    ? "Setin tamamı koleksiyonunda olduğu için tüm paketler toplanmış sayılır."
+                    : "All packages count as collected because the complete set is in your collection."
+                  : isTurkish
+                    ? "Koleksiyonundaki paketleri ayrı ayrı işaretleyebilirsin."
+                    : "You can add the packages in your collection individually."
+                : isTurkish
+                  ? "Bu set için kayıtlı fiziksel paket bulunmuyor."
+                  : "No physical packages are registered for this set."}
             </p>
-
           </div>
-
 
           <span className="section-count">
             {packages.length}
           </span>
-
         </div>
 
-
-        {packages.length ===
-        0 ? (
-
+        {packages.length === 0 ? (
           <div className="catalogue-status-card">
-
             {isTurkish
               ? "Bu sette paket kaydı yok."
               : "No package records exist for this set."}
-
           </div>
-
         ) : (
-
           <div className="set-packages-grid">
-
             {packages.map(
-              (
-                packageData
-              ) => (
-
+              (packageData) => (
                 <PackageOwnershipCard
                   key={
                     packageData.id
@@ -1239,33 +961,22 @@ function SetDetails() {
                     handleTogglePackage
                   }
                 />
-
               )
             )}
-
           </div>
-
         )}
-
       </section>
-
-
-      {/* ===================================================
-          FIGURES
-      =================================================== */}
+        </>
+      )}
 
       <section className="set-figures-section">
-
         <div className="section-heading-row">
-
           <div>
-
             <p className="section-eyebrow">
               {isTurkish
                 ? "SET İÇERİĞİ"
                 : "SET CONTENT"}
             </p>
-
 
             <h2>
               {isTurkish
@@ -1273,93 +984,66 @@ function SetDetails() {
                 : "Figures"}
             </h2>
 
-
             <p>
-
               {ownershipLocked
-                ? (
-                    isTurkish
-                      ? "Bu ürün henüz koleksiyona eklenemez."
-                      : "This product cannot be added to a collection yet."
-                  )
-                : (
-                    isTurkish
-                      ? "Set, paket veya tekil figür seçimine göre koleksiyon ilerlemesi otomatik hesaplanır."
-                      : "Collection progress is calculated automatically from set, package and individual figure selections."
-                  )}
-
+                ? isTurkish
+                  ? "Bu ürün henüz koleksiyona eklenemez."
+                  : "This product cannot be added to a collection yet."
+                : isTurkish
+                  ? "Set, paket veya tekil figür seçimine göre koleksiyon ilerlemesi otomatik hesaplanır."
+                  : "Collection progress is calculated automatically from set, package and individual figure selections."}
             </p>
-
           </div>
-
 
           <span className="section-count">
             {figures.length}
           </span>
-
         </div>
 
-
-        {figures.length ===
-        0 ? (
-
+        {figures.length === 0 ? (
           <div className="catalogue-status-card">
-
             {isTurkish
               ? "Bu sete henüz figür eklenmedi."
               : "No figures have been added to this set yet."}
-
           </div>
-
         ) : (
-
           <div className="set-figures-grid">
-
             {figures.map(
-              (
-                figure
-              ) => {
+              (figure) => {
                 const directlyOwned =
                   ownedFigures[
                     figure.id
                   ] === true;
-
 
                 const ownedViaPackage =
                   packageOwnedFigureIds.has(
                     figure.id
                   );
 
-
                 const owned =
                   setOwned ||
                   directlyOwned ||
                   ownedViaPackage;
 
-
                 const saving =
                   savingFigureId ===
                   figure.id;
-
 
                 const isPokemon =
                   figure.figureKind ===
                     FIGURE_KINDS.POKEMON ||
                   !figure.figureKind;
 
-
                 let ownershipLabel =
                   isTurkish
                     ? "Koleksiyonuma Ekle"
                     : "Add to Collection";
-
 
                 if (setOwned) {
                   ownershipLabel =
                     isTurkish
                       ? "✓ Set ile Koleksiyonumda"
                       : "✓ In Collection via Set";
-
                 } else if (
                   ownedViaPackage
                 ) {
@@ -1367,7 +1051,6 @@ function SetDetails() {
                     isTurkish
                       ? "✓ Paket ile Koleksiyonumda"
                       : "✓ In Collection via Package";
-
                 } else if (
                   directlyOwned
                 ) {
@@ -1376,7 +1059,6 @@ function SetDetails() {
                       ? "✓ Koleksiyonumda"
                       : "✓ In Collection";
                 }
-
 
                 return (
                   <article
@@ -1389,63 +1071,48 @@ function SetDetails() {
                         : "set-figure-card"
                     }
                   >
-
                     <div className="set-figure-top-row">
-
                       <span className="set-figure-number">
                         {figure.id}
                       </span>
 
-
                       <span className="figure-kind-badge">
-
                         {formatFigureKind(
                           figure.figureKind,
                           isTurkish
                         )}
-
                       </span>
-
                     </div>
 
-
                     <div className="set-figure-placeholder">
-
                       {figure.imagePath ? (
-
                         <AdminAlignedFigureImage
-                          figure={
-                            figure
-                          }
+                          figure={figure}
                         />
-
                       ) : (
-
                         <span>
                           No Image
                         </span>
-
                       )}
-
                     </div>
-
 
                     <div className="set-figure-copy">
-
                       <h3>
-                        {figure.englishName}
+                        {
+                          figure
+                            .englishName
+                        }
                       </h3>
 
-
                       <p>
-                        {figure.japaneseProductName}
+                        {
+                          figure
+                            .japaneseProductName
+                        }
                       </p>
-
                     </div>
 
-
                     {isPokemon ? (
-
                       <FigurePokemonDetails
                         figure={
                           figure
@@ -1454,9 +1121,7 @@ function SetDetails() {
                           isTurkish
                         }
                       />
-
                     ) : (
-
                       <FigureKindDetails
                         figure={
                           figure
@@ -1465,9 +1130,7 @@ function SetDetails() {
                           isTurkish
                         }
                       />
-
                     )}
-
 
                     <button
                       type="button"
@@ -1476,11 +1139,10 @@ function SetDetails() {
                           ? "figure-owned-button figure-owned-button-active"
                           : "figure-owned-button"
                       }
-                      onClick={
-                        () =>
-                          handleToggleFigureOwned(
-                            figure
-                          )
+                      onClick={() =>
+                        handleToggleFigureOwned(
+                          figure
+                        )
                       }
                       disabled={
                         saving ||
@@ -1493,33 +1155,21 @@ function SetDetails() {
                       }
                     >
                       {saving
-                        ? (
-                            isTurkish
-                              ? "Kaydediliyor..."
-                              : "Saving..."
-                          )
+                        ? isTurkish
+                          ? "Kaydediliyor..."
+                          : "Saving..."
                         : ownershipLabel}
                     </button>
-
                   </article>
                 );
               }
             )}
-
           </div>
-
         )}
-
       </section>
-
     </section>
   );
 }
-
-
-/* =========================================================
-   PACKAGE OWNERSHIP CARD
-========================================================= */
 
 function PackageOwnershipCard({
   packageData,
@@ -1537,15 +1187,9 @@ function PackageOwnershipCard({
       packageData.id
     );
 
-
   const isVariant =
     packageData.packageType ===
     PACKAGE_TYPES.VARIANT;
-
-
-  /* =======================================================
-     VARIANT PACKAGE
-  ======================================================= */
 
   if (isVariant) {
     const variants =
@@ -1555,62 +1199,48 @@ function PackageOwnershipCard({
         ? packageData.variants
         : [];
 
-
     return (
       <article className="set-package-card">
-
         <div className="set-figure-top-row">
-
           <span className="set-figure-number">
             {setNumber}-
             {packageNumber}
           </span>
 
-
           <span className="figure-kind-badge">
-
             {isTurkish
               ? "Varyantlı Paket"
               : "Variant Package"}
-
           </span>
-
         </div>
-
 
         <div className="set-figure-copy">
-
           <h3>
-            {packageData.englishName}
+            {
+              packageData
+                .englishName
+            }
           </h3>
 
-
           <p>
-            {packageData.japaneseName}
+            {
+              packageData
+                .japaneseName
+            }
           </p>
-
         </div>
-
 
         {variants.length ===
         0 ? (
-
           <div className="catalogue-status-card">
-
             {isTurkish
               ? "Bu paket için varyant kaydı yok."
               : "No variants are registered for this package."}
-
           </div>
-
         ) : (
-
           <div className="package-variant-ownership-list">
-
             {variants.map(
-              (
-                variant
-              ) => {
+              (variant) => {
                 const variantId =
                   String(
                     variant.id ||
@@ -1619,7 +1249,6 @@ function PackageOwnershipCard({
                     .trim()
                     .toUpperCase();
 
-
                 const ownershipId =
                   createVariantPackageOwnershipId(
                     setNumber,
@@ -1627,30 +1256,26 @@ function PackageOwnershipCard({
                     variantId
                   );
 
-
                 const directlyOwned =
                   ownedPackageIdSet.has(
                     ownershipId
                   );
 
-
                 const owned =
                   setOwned ||
                   directlyOwned;
-
 
                 const saving =
                   savingPackageId ===
                   ownershipId;
 
-
                 const figureCount =
                   Array.isArray(
                     variant.figureIds
                   )
-                    ? variant.figureIds.length
+                    ? variant.figureIds
+                        .length
                     : 0;
-
 
                 return (
                   <div
@@ -1659,36 +1284,23 @@ function PackageOwnershipCard({
                     }
                     className="package-variant-ownership-row"
                   >
-
-                    {/* =====================================
-                        VARIANT IMAGE
-                    ===================================== */}
-
-                    <div className="set-package-preview">
-
+                    <div className="set-package-preview set-package-preview-variant">
                       <PackagePreview
-                        packageData={{
-                          ...packageData,
-
-                          setNumber,
-                        }}
+                        packageData={
+                          packageData
+                        }
                         variant={
                           variant
                         }
                         alt={
-                          `${packageData.englishName} ${variantId}`
+                          variant.englishName ||
+                          packageData.englishName ||
+                          ownershipId
                         }
                       />
-
                     </div>
 
-
-                    {/* =====================================
-                        VARIANT INFO
-                    ===================================== */}
-
                     <div>
-
                       <strong>
                         {isTurkish
                           ? "Varyant"
@@ -1696,16 +1308,19 @@ function PackageOwnershipCard({
                         {variantId}
                       </strong>
 
-
                       <span>
-                        {variant.englishName}
+                        {
+                          variant
+                            .englishName
+                        }
                       </span>
 
-
                       <small>
-                        {variant.japaneseName}
+                        {
+                          variant
+                            .japaneseName
+                        }
                       </small>
-
 
                       <small>
                         {figureCount}{" "}
@@ -1713,13 +1328,7 @@ function PackageOwnershipCard({
                           ? "figür"
                           : "figures"}
                       </small>
-
                     </div>
-
-
-                    {/* =====================================
-                        OWNERSHIP
-                    ===================================== */}
 
                     <button
                       type="button"
@@ -1728,12 +1337,11 @@ function PackageOwnershipCard({
                           ? "figure-owned-button figure-owned-button-active"
                           : "figure-owned-button"
                       }
-                      onClick={
-                        () =>
-                          onToggle({
-                            packageData,
-                            variantId,
-                          })
+                      onClick={() =>
+                        onToggle({
+                          packageData,
+                          variantId,
+                        })
                       }
                       disabled={
                         saving ||
@@ -1745,47 +1353,30 @@ function PackageOwnershipCard({
                       }
                     >
                       {saving
-                        ? (
-                            isTurkish
-                              ? "Kaydediliyor..."
-                              : "Saving..."
-                          )
+                        ? isTurkish
+                          ? "Kaydediliyor..."
+                          : "Saving..."
                         : setOwned
-                          ? (
-                              isTurkish
-                                ? "✓ Set ile Koleksiyonumda"
-                                : "✓ In Collection via Set"
-                            )
+                          ? isTurkish
+                            ? "✓ Set ile Koleksiyonumda"
+                            : "✓ In Collection via Set"
                           : directlyOwned
-                            ? (
-                                isTurkish
-                                  ? "✓ Koleksiyonumda"
-                                  : "✓ In Collection"
-                              )
-                            : (
-                                isTurkish
-                                  ? "Paketi Koleksiyonuma Ekle"
-                                  : "Add Package to Collection"
-                              )}
+                            ? isTurkish
+                              ? "✓ Koleksiyonumda"
+                              : "✓ In Collection"
+                            : isTurkish
+                              ? "Paketi Koleksiyonuma Ekle"
+                              : "Add Package to Collection"}
                     </button>
-
                   </div>
                 );
               }
             )}
-
           </div>
-
         )}
-
       </article>
     );
   }
-
-
-  /* =======================================================
-     FIXED PACKAGE
-  ======================================================= */
 
   const ownershipId =
     createFixedPackageOwnershipId(
@@ -1793,22 +1384,18 @@ function PackageOwnershipCard({
       packageNumber
     );
 
-
   const directlyOwned =
     ownedPackageIdSet.has(
       ownershipId
     );
 
-
   const owned =
     setOwned ||
     directlyOwned;
 
-
   const saving =
     savingPackageId ===
     ownershipId;
-
 
   const figureCount =
     Array.isArray(
@@ -1816,7 +1403,6 @@ function PackageOwnershipCard({
     )
       ? packageData.figureIds.length
       : 0;
-
 
   return (
     <article
@@ -1826,62 +1412,45 @@ function PackageOwnershipCard({
           : "set-package-card"
       }
     >
-
       <div className="set-figure-top-row">
-
         <span className="set-figure-number">
           {ownershipId}
         </span>
 
-
         <span className="figure-kind-badge">
-
           {isTurkish
             ? "Sabit Paket"
             : "Fixed Package"}
-
         </span>
-
       </div>
-
-
-      {/* ===================================================
-          PACKAGE IMAGE
-      =================================================== */}
 
       <div className="set-package-preview">
-
         <PackagePreview
-          packageData={{
-            ...packageData,
-
-            setNumber,
-          }}
+          packageData={
+            packageData
+          }
           alt={
-            packageData.englishName
+            packageData.englishName ||
+            ownershipId
           }
         />
-
       </div>
-
-
-      {/* ===================================================
-          PACKAGE INFO
-      =================================================== */}
 
       <div className="set-figure-copy">
-
         <h3>
-          {packageData.englishName}
+          {
+            packageData
+              .englishName
+          }
         </h3>
 
-
         <p>
-          {packageData.japaneseName}
+          {
+            packageData
+              .japaneseName
+          }
         </p>
-
       </div>
-
 
       <small>
         {figureCount}{" "}
@@ -1890,7 +1459,6 @@ function PackageOwnershipCard({
           : "figures"}
       </small>
 
-
       <button
         type="button"
         className={
@@ -1898,11 +1466,10 @@ function PackageOwnershipCard({
             ? "figure-owned-button figure-owned-button-active"
             : "figure-owned-button"
         }
-        onClick={
-          () =>
-            onToggle({
-              packageData,
-            })
+        onClick={() =>
+          onToggle({
+            packageData,
+          })
         }
         disabled={
           saving ||
@@ -1914,51 +1481,33 @@ function PackageOwnershipCard({
         }
       >
         {saving
-          ? (
-              isTurkish
-                ? "Kaydediliyor..."
-                : "Saving..."
-            )
+          ? isTurkish
+            ? "Kaydediliyor..."
+            : "Saving..."
           : setOwned
-            ? (
-                isTurkish
-                  ? "✓ Set ile Koleksiyonumda"
-                  : "✓ In Collection via Set"
-              )
+            ? isTurkish
+              ? "✓ Set ile Koleksiyonumda"
+              : "✓ In Collection via Set"
             : directlyOwned
-              ? (
-                  isTurkish
-                    ? "✓ Koleksiyonumda"
-                    : "✓ In Collection"
-                )
-              : (
-                  isTurkish
-                    ? "Paketi Koleksiyonuma Ekle"
-                    : "Add Package to Collection"
-                )}
+              ? isTurkish
+                ? "✓ Koleksiyonumda"
+                : "✓ In Collection"
+              : isTurkish
+                ? "Paketi Koleksiyonuma Ekle"
+                : "Add Package to Collection"}
       </button>
-
     </article>
   );
 }
-
-
-/* =========================================================
-   FIGURE IMAGE
-========================================================= */
 
 function AdminAlignedFigureImage({
   figure,
 }) {
   return (
     <div className="set-figure-image-stage">
-
       <div className="set-figure-image-canvas">
-
         <img
-          src={
-            figure.imagePath
-          }
+          src={figure.imagePath}
           alt={
             figure.englishName ||
             "Scale World figure"
@@ -1968,22 +1517,15 @@ function AdminAlignedFigureImage({
               getImageTransform(
                 figure
               ),
-
             transformOrigin:
               "center center",
           }}
         />
-
       </div>
-
     </div>
   );
 }
 
-
-/* =========================================================
-   NON-POKEMON DETAILS
-========================================================= */
 
 function FigureKindDetails({
   figure,
@@ -1993,69 +1535,41 @@ function FigureKindDetails({
     figure.figureKind ===
     FIGURE_KINDS.TRAINER;
 
-
   const normalizedKind =
     isTrainer
       ? "trainer"
       : "accessory";
 
-
   const label =
     isTrainer
-      ? (
-          isTurkish
-            ? "Eğitmen"
-            : "Trainer"
-        )
-      : (
-          isTurkish
-            ? "Aksesuar"
-            : "Accessory"
-        );
-
+      ? isTurkish
+        ? "Eğitmen"
+        : "Trainer"
+      : isTurkish
+        ? "Aksesuar"
+        : "Accessory";
 
   return (
     <div className="figure-catalogue-details">
-
       <div className="figure-dex-and-types">
-
         <div className="figure-type-list">
-
           <span
-            className={
-              `figure-type-badge figure-type-${normalizedKind}`
-            }
+            className={`figure-type-badge figure-type-${normalizedKind}`}
           >
-
             <img
-              src={
-                `/images/types/${normalizedKind}.png`
-              }
+              src={`/images/types/${normalizedKind}.png`}
               alt=""
-              className={
-                `figure-type-icon figure-type-icon-${normalizedKind}`
-              }
+              className={`figure-type-icon figure-type-icon-${normalizedKind}`}
             />
 
-
-            <span>
-              {label}
-            </span>
-
+            <span>{label}</span>
           </span>
-
         </div>
-
       </div>
-
     </div>
   );
 }
 
-
-/* =========================================================
-   POKEMON DETAILS
-========================================================= */
 
 function FigurePokemonDetails({
   figure,
@@ -2070,53 +1584,40 @@ function FigurePokemonDetails({
         )
       : [];
 
-
   const hasDexNumber =
     Number.isInteger(
       figure.nationalDexNumber
     );
 
-
   const hasHeight =
     typeof figure.heightM ===
     "number";
-
 
   const hasWeight =
     typeof figure.weightKg ===
     "number";
 
-
   const hasDetails =
     hasDexNumber ||
-    types.length >
-      0 ||
+    types.length > 0 ||
     hasHeight ||
     hasWeight;
-
 
   if (!hasDetails) {
     return (
       <div className="figure-catalogue-empty">
-
         {isTurkish
           ? "Pokémon bilgileri henüz eklenmedi."
           : "Pokémon details have not been added yet."}
-
       </div>
     );
   }
 
-
   return (
     <div className="figure-catalogue-details">
-
       <div className="figure-dex-and-types">
-
         {hasDexNumber && (
-
           <span className="figure-dex-number">
-
             #
             {String(
               figure.nationalDexNumber
@@ -2124,44 +1625,28 @@ function FigurePokemonDetails({
               3,
               "0"
             )}
-
           </span>
-
         )}
 
-
-        {types.length >
-          0 && (
-
+        {types.length > 0 && (
           <div className="figure-type-list">
-
             {types.map(
-              (
-                type
-              ) => {
+              (type) => {
                 const normalizedType =
                   String(
-                    type ||
-                    ""
+                    type || ""
                   )
                     .trim()
                     .toLowerCase();
 
-
                 const typeIconPath =
                   `/images/types/${normalizedType}.png`;
 
-
                 return (
                   <span
-                    key={
-                      type
-                    }
-                    className={
-                      `figure-type-badge figure-type-${normalizedType}`
-                    }
+                    key={type}
+                    className={`figure-type-badge figure-type-${normalizedType}`}
                   >
-
                     <img
                       src={
                         typeIconPath
@@ -2170,40 +1655,29 @@ function FigurePokemonDetails({
                       className="figure-type-icon"
                     />
 
-
                     <span>
                       {formatTypeName(
                         type
                       )}
                     </span>
-
                   </span>
                 );
               }
             )}
-
           </div>
-
         )}
-
       </div>
-
 
       {(hasHeight ||
         hasWeight) && (
-
         <div className="figure-measurements">
-
           {hasHeight && (
-
             <span>
-
               <small>
                 {isTurkish
                   ? "Boy"
                   : "Height"}
               </small>
-
 
               <strong>
                 {formatDecimal(
@@ -2211,22 +1685,16 @@ function FigurePokemonDetails({
                 )}{" "}
                 m
               </strong>
-
             </span>
-
           )}
 
-
           {hasWeight && (
-
             <span>
-
               <small>
                 {isTurkish
                   ? "Kilo"
                   : "Weight"}
               </small>
-
 
               <strong>
                 {formatDecimal(
@@ -2234,23 +1702,13 @@ function FigurePokemonDetails({
                 )}{" "}
                 kg
               </strong>
-
             </span>
-
           )}
-
         </div>
-
       )}
-
     </div>
   );
 }
-
-
-/* =========================================================
-   PACKAGE ID HELPERS
-========================================================= */
 
 function createFixedPackageOwnershipId(
   setNumber,
@@ -2258,16 +1716,13 @@ function createFixedPackageOwnershipId(
 ) {
   const normalizedSetNumber =
     String(
-      setNumber ||
-      ""
+      setNumber || ""
     ).trim();
-
 
   const normalizedPackageNumber =
     normalizePackageNumber(
       packageNumber
     );
-
 
   if (
     !normalizedSetNumber ||
@@ -2276,12 +1731,10 @@ function createFixedPackageOwnershipId(
     return "";
   }
 
-
   return (
     `${normalizedSetNumber}-${normalizedPackageNumber}`
   );
 }
-
 
 function createVariantPackageOwnershipId(
   setNumber,
@@ -2294,15 +1747,12 @@ function createVariantPackageOwnershipId(
       packageNumber
     );
 
-
   const normalizedVariantId =
     String(
-      variantId ||
-      ""
+      variantId || ""
     )
       .trim()
       .toUpperCase();
-
 
   if (
     !baseId ||
@@ -2311,41 +1761,32 @@ function createVariantPackageOwnershipId(
     return "";
   }
 
-
   return (
     `${baseId}-${normalizedVariantId}`
   );
 }
-
 
 function normalizePackageNumber(
   value
 ) {
   const numericPart =
     String(
-      value ||
-      ""
-    ).replace(
-      /\D/g,
-      ""
-    );
-
+      value || ""
+    )
+      .replace(
+        /\D/g,
+        ""
+      );
 
   if (!numericPart) {
     return "";
   }
-
 
   return numericPart.padStart(
     2,
     "0"
   );
 }
-
-
-/* =========================================================
-   RELEASE
-========================================================= */
 
 function getReleasePresentation(
   status,
@@ -2360,7 +1801,6 @@ function getReleasePresentation(
       : "Upcoming";
   }
 
-
   if (
     status ===
     RELEASE_STATUSES.CANCELLED
@@ -2370,16 +1810,10 @@ function getReleasePresentation(
       : "Cancelled";
   }
 
-
   return isTurkish
     ? "Yayınlandı"
     : "Released";
 }
-
-
-/* =========================================================
-   EDITION
-========================================================= */
 
 function getEditionPresentation(
   edition,
@@ -2387,16 +1821,15 @@ function getEditionPresentation(
 ) {
   const normalizedEdition =
     String(
-      edition ||
-      ""
+      edition || ""
     )
       .trim()
       .toLowerCase();
 
-
   if (
     normalizedEdition ===
-    SET_EDITIONS.PREMIUM_BANDAI
+    SET_EDITIONS
+      .PREMIUM_BANDAI
   ) {
     return {
       label:
@@ -2407,10 +1840,10 @@ function getEditionPresentation(
     };
   }
 
-
   if (
     normalizedEdition ===
-    SET_EDITIONS.PREMIUM_BANDAI_POKEMON_CENTER
+    SET_EDITIONS
+      .PREMIUM_BANDAI_POKEMON_CENTER
   ) {
     return {
       label:
@@ -2420,7 +1853,6 @@ function getEditionPresentation(
         "set-edition-pokemon-center",
     };
   }
-
 
   return {
     label:
@@ -2432,11 +1864,6 @@ function getEditionPresentation(
       "set-edition-standard",
   };
 }
-
-
-/* =========================================================
-   FIGURE KIND
-========================================================= */
 
 function formatFigureKind(
   figureKind,
@@ -2451,7 +1878,6 @@ function formatFigureKind(
       : "Trainer";
   }
 
-
   if (
     figureKind ===
     FIGURE_KINDS.ACCESSORY
@@ -2461,14 +1887,8 @@ function formatFigureKind(
       : "Accessory";
   }
 
-
   return "Pokémon";
 }
-
-
-/* =========================================================
-   TYPE NAME
-========================================================= */
 
 function formatTypeName(
   type
@@ -2481,23 +1901,13 @@ function formatTypeName(
     return "";
   }
 
-
   return (
     type
-      .charAt(
-        0
-      )
+      .charAt(0)
       .toUpperCase() +
-    type.slice(
-      1
-    )
+    type.slice(1)
   );
 }
-
-
-/* =========================================================
-   DECIMAL
-========================================================= */
 
 function formatDecimal(
   value
@@ -2505,65 +1915,38 @@ function formatDecimal(
   if (
     typeof value !==
       "number" ||
-    Number.isNaN(
-      value
-    )
+    Number.isNaN(value)
   ) {
     return "";
   }
 
-
   return new Intl.NumberFormat(
     "en-US",
     {
-      maximumFractionDigits:
-        2,
+      maximumFractionDigits: 2,
     }
-  ).format(
-    value
-  );
+  ).format(value);
 }
-
-
-/* =========================================================
-   REISSUE DATES
-========================================================= */
 
 function normalizeRereleaseDates(
   value
 ) {
-  if (
-    !Array.isArray(
-      value
-    )
-  ) {
+  if (!Array.isArray(value)) {
     return [];
   }
 
-
   return value
     .filter(
-      (
-        date
-      ) =>
+      (date) =>
         typeof date ===
         "string"
     )
     .map(
-      (
-        date
-      ) =>
+      (date) =>
         date.trim()
     )
-    .filter(
-      Boolean
-    );
+    .filter(Boolean);
 }
-
-
-/* =========================================================
-   REGION
-========================================================= */
 
 function formatRegionName(
   regionId
@@ -2576,23 +1959,13 @@ function formatRegionName(
     return "";
   }
 
-
   return (
     regionId
-      .charAt(
-        0
-      )
+      .charAt(0)
       .toUpperCase() +
-    regionId.slice(
-      1
-    )
+    regionId.slice(1)
   );
 }
-
-
-/* =========================================================
-   IMAGE TRANSFORM
-========================================================= */
 
 function getImageTransform(
   item
@@ -2603,31 +1976,22 @@ function getImageTransform(
       50
     ) - 50;
 
-
   const offsetY =
     Number(
       item?.imagePositionY ??
       50
     ) - 50;
 
-
   const scale =
     Number(
       item?.imageScale ??
       1
-    ) ||
-    1;
-
+    ) || 1;
 
   return (
     `translate(${offsetX}%, ${offsetY}%) scale(${scale})`
   );
 }
-
-
-/* =========================================================
-   RELEASE DATE
-========================================================= */
 
 function formatReleaseDate(
   value,
@@ -2641,33 +2005,27 @@ function formatReleaseDate(
     return "";
   }
 
-
   const normalizedValue =
     value.trim();
-
 
   const match =
     normalizedValue.match(
       /^(\d{4})-(\d{2})$/
     );
 
-
   if (!match) {
     return normalizedValue;
   }
-
 
   const year =
     Number(
       match[1]
     );
 
-
   const month =
     Number(
       match[2]
     );
-
 
   if (
     !Number.isInteger(
@@ -2676,23 +2034,18 @@ function formatReleaseDate(
     !Number.isInteger(
       month
     ) ||
-    month <
-      1 ||
-    month >
-      12
+    month < 1 ||
+    month > 12
   ) {
     return normalizedValue;
   }
 
-
   const date =
     new Date(
       year,
-      month -
-        1,
+      month - 1,
       1
     );
-
 
   if (
     Number.isNaN(
@@ -2702,36 +2055,24 @@ function formatReleaseDate(
     return normalizedValue;
   }
 
-
   try {
     return new Intl.DateTimeFormat(
-      language ===
-      "tr"
+      language === "tr"
         ? "tr-TR"
         : "en-US",
       {
-        month:
-          "long",
-
-        year:
-          "numeric",
+        month: "long",
+        year: "numeric",
       }
-    ).format(
-      date
-    );
-
-  } catch (
-    formatError
-  ) {
+    ).format(date);
+  } catch (formatError) {
     console.error(
       "Release date could not be formatted:",
       formatError
     );
 
-
     return normalizedValue;
   }
 }
-
 
 export default SetDetails;

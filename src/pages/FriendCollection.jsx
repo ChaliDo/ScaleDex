@@ -312,6 +312,8 @@ function FriendCollection() {
     ownedFigures,
     collectionLoading,
     collectionError,
+    collectionOffline,
+    collectionLastSyncedAt,
   } = useCollection(
     accessAllowed
       ? friendUid
@@ -1026,6 +1028,27 @@ function FriendCollection() {
         </p>
 
       </header>
+
+
+      {/* ===================================================
+          OFFLINE / SYNC STATUS
+      =================================================== */}
+
+      <FriendCollectionSyncStatus
+        offline={
+          collectionOffline
+        }
+        lastSyncedAt={
+          collectionLastSyncedAt
+        }
+        friendName={
+          friendProfile?.displayName ||
+          "Trainer"
+        }
+        isTurkish={
+          isTurkish
+        }
+      />
 
 
       {/* ===================================================
@@ -2223,6 +2246,95 @@ function getTypeLabel(
     default:
       return "";
   }
+}
+
+
+/* =========================================================
+   FRIEND COLLECTION SYNC STATUS
+========================================================= */
+
+function FriendCollectionSyncStatus({
+  offline,
+  lastSyncedAt,
+  friendName,
+  isTurkish,
+}) {
+  const formattedDate =
+    lastSyncedAt
+      ? new Intl.DateTimeFormat(
+          isTurkish
+            ? "tr-TR"
+            : "en-US",
+          {
+            dateStyle:
+              "medium",
+
+            timeStyle:
+              "short",
+          }
+        ).format(
+          new Date(
+            lastSyncedAt
+          )
+        )
+      : null;
+
+
+  return (
+    <section
+      className={
+        offline
+          ? "collection-sync-status collection-sync-status-offline"
+          : "collection-sync-status collection-sync-status-online"
+      }
+    >
+
+      <div className="collection-sync-status-indicator" />
+
+
+      <div>
+
+        <strong>
+          {offline
+            ? (
+                isTurkish
+                  ? "Çevrimdışı görünüm"
+                  : "Offline view"
+              )
+            : (
+                isTurkish
+                  ? "Güncel"
+                  : "Up to date"
+              )}
+        </strong>
+
+
+        <span>
+          {formattedDate
+            ? (
+                offline
+                  ? (
+                      isTurkish
+                        ? `${friendName} koleksiyonunun son kaydı: ${formattedDate}`
+                        : `Last saved copy of ${friendName}'s collection: ${formattedDate}`
+                    )
+                  : (
+                      isTurkish
+                        ? `Son senkronizasyon: ${formattedDate}`
+                        : `Last synced: ${formattedDate}`
+                    )
+              )
+            : (
+                isTurkish
+                  ? "Henüz senkronizasyon bilgisi yok"
+                  : "No synchronization information yet"
+              )}
+        </span>
+
+      </div>
+
+    </section>
+  );
 }
 
 

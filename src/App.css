@@ -549,3 +549,519 @@
     height: 48px;
   }
 }
+
+/* =========================================================
+   COLLECTION SYNC STATUS
+========================================================= */
+
+.collection-sync-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin: 0 0 24px;
+  padding: 14px 16px;
+
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 14px;
+
+  background: var(--surface-color, rgba(255, 255, 255, 0.035));
+}
+
+.collection-sync-status-indicator {
+  width: 10px;
+  height: 10px;
+
+  flex: 0 0 10px;
+
+  border-radius: 999px;
+}
+
+.collection-sync-status-online
+.collection-sync-status-indicator {
+  background: #22c55e;
+
+  box-shadow:
+    0 0 0 4px
+    rgba(34, 197, 94, 0.14);
+}
+
+.collection-sync-status-offline
+.collection-sync-status-indicator {
+  background: #f59e0b;
+
+  box-shadow:
+    0 0 0 4px
+    rgba(245, 158, 11, 0.14);
+}
+
+.collection-sync-status > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.collection-sync-status strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.collection-sync-status span {
+  font-size: 0.78rem;
+  opacity: 0.72;
+}
+
+@media (max-width: 520px) {
+  .collection-sync-status {
+    align-items: flex-start;
+    padding: 12px 14px;
+  }
+
+  .collection-sync-status-indicator {
+    margin-top: 4px;
+  }
+}
+/* =========================================================
+   MOBILE SET DETAILS IMAGE
+========================================================= */
+
+@media (max-width: 760px) {
+  .set-details-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .set-details-image-frame {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 360px;
+
+    padding: 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+  }
+
+  .set-details-image-frame img {
+    width: 100%;
+    height: auto;
+    max-height: 330px;
+
+    object-fit: contain;
+    object-position: center;
+
+    display: block;
+  }
+}
+
+@media (max-width: 520px) {
+  .set-details-image-frame {
+    max-height: 300px;
+    padding: 10px;
+  }
+
+  .set-details-image-frame img {
+    max-height: 280px;
+  }
+}/* =========================================================
+   MOBILE TOP NAVBAR FIX
+========================================================= */
+
+@media (max-width: 760px) {
+  .desktop-navbar {
+    width: calc(100% - 24px);
+    min-width: 0;
+
+    margin: 12px auto;
+    padding: 10px 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 8px;
+  }
+
+  .navbar-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    overflow: hidden;
+  }
+
+  .scaledex-brand-icon {
+    width: 48px;
+    height: 48px;
+
+    flex: 0 0 48px;
+  }
+
+  .scaledex-brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .navbar-brand-copy {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+  }
+
+  .navbar-brand-copy strong {
+    display: block;
+
+    font-size: 1.15rem;
+    line-height: 1.1;
+
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .navbar-brand-copy small {
+    display: none;
+  }
+
+  .navbar-right {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .navbar-links {
+    display: none;
+  }
+
+  .navbar-controls {
+    display: flex;
+    align-items: center;
+
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .language-switcher {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    padding: 4px;
+  }
+
+  .language-button {
+    width: 56px;
+    height: 48px;
+
+    min-width: 56px;
+    padding: 3px;
+
+    flex: 0 0 56px;
+  }
+
+  .language-button-icon {
+    width: 100%;
+    height: 100%;
+
+    display: block;
+    object-fit: contain;
+  }
+
+  .theme-toggle {
+    width: 52px;
+    height: 52px;
+
+    min-width: 52px;
+    padding: 6px;
+
+    flex: 0 0 52px;
+  }
+
+  .theme-toggle-icon {
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+    display: block;
+  }
+}
+
+
+/* =========================================================
+   VERY NARROW PHONES
+========================================================= */
+
+@media (max-width: 390px) {
+  .desktop-navbar {
+    width: calc(100% - 16px);
+
+    padding-left: 8px;
+    padding-right: 8px;
+
+    gap: 5px;
+  }
+
+  .scaledex-brand-icon {
+    width: 42px;
+    height: 42px;
+
+    flex-basis: 42px;
+  }
+
+  .navbar-brand {
+    gap: 6px;
+  }
+
+  .navbar-brand-copy strong {
+    font-size: 1rem;
+  }
+
+  .navbar-controls {
+    gap: 3px;
+  }
+
+  .language-switcher {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .language-button {
+    width: 48px;
+    height: 44px;
+
+    min-width: 48px;
+    flex-basis: 48px;
+  }
+
+  .theme-toggle {
+    width: 46px;
+    height: 46px;
+
+    min-width: 46px;
+    flex-basis: 46px;
+  }
+}/* =========================================================
+   COLLECTION SET CARD VISUAL ALIGNMENT
+========================================================= */
+
+.collection-set-card {
+  padding-top: 22px;
+}
+
+.collection-set-image {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+/*
+ * Arama sonuçlarındaki SET görsellerini de
+ * kartın üst kenarından biraz uzaklaştır.
+ */
+.collection-filter-result-card {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.collection-filter-result-visual {
+  align-self: center;
+}/* =========================================================
+   COLLECTION ACTION BUTTONS
+========================================================= */
+
+.set-details-page button.collection-action-button,
+.set-details-page .collection-action-button {
+  width: 100%;
+  min-height: 58px;
+
+  padding: 15px 22px;
+
+  border: 1px solid rgba(255, 122, 45, 0.95);
+  border-radius: 16px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #ff5a36 0%,
+      #ff7a2d 55%,
+      #ff943d 100%
+    );
+
+  color: #ffffff;
+
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 24px rgba(255, 90, 54, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.set-details-page .collection-action-button:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 12px 30px rgba(255, 90, 54, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  filter: brightness(1.05);
+}
+
+.set-details-page .collection-action-button:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.set-details-page .collection-action-button:focus-visible {
+  outline: 3px solid rgba(255, 154, 61, 0.45);
+  outline-offset: 3px;
+}
+
+
+/* Mobile */
+
+@media (max-width: 760px) {
+  .set-details-page .collection-action-button {
+    min-height: 62px;
+    padding: 16px 18px;
+
+    font-size: 1.05rem;
+
+    border-radius: 18px;
+  }
+}/* =========================================================
+   SCALEDEX COLLECTION CTA BUTTONS
+========================================================= */
+
+/*
+ * Henüz koleksiyonda olmayan ve tıklanabilir
+ * Set / Paket / Figür butonları
+ */
+.set-details-page
+.figure-owned-button:not(.figure-owned-button-active):not(:disabled) {
+  width: 100%;
+  min-height: 58px;
+
+  padding: 15px 20px;
+
+  border: 1px solid #ff8a35;
+  border-radius: 16px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #ff5533 0%,
+      #ff762c 55%,
+      #ff963d 100%
+    );
+
+  color: #ffffff;
+
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 24px rgba(255, 91, 48, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.set-details-page
+.figure-owned-button:not(.figure-owned-button-active):not(:disabled):hover {
+  transform: translateY(-2px);
+
+  filter: brightness(1.06);
+
+  box-shadow:
+    0 12px 30px rgba(255, 91, 48, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.set-details-page
+.figure-owned-button:not(.figure-owned-button-active):not(:disabled):active {
+  transform: scale(0.985);
+}
+
+
+/* Koleksiyonda olan durum yeşil ve belirgin kalsın */
+
+.set-details-page
+.figure-owned-button-active {
+  font-weight: 800;
+}
+
+
+/* Upcoming / cancelled veya başka nedenle kilitli */
+
+.set-details-page
+.figure-owned-button:disabled:not(.figure-owned-button-active) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+/* Mobile */
+
+@media (max-width: 760px) {
+  .set-details-page
+  .figure-owned-button:not(.figure-owned-button-active):not(:disabled) {
+    min-height: 62px;
+
+    padding: 16px 18px;
+
+    border-radius: 18px;
+
+    font-size: 1.05rem;
+  }
+}
+
+
+/* =========================================================
+   COLLECTION SEARCH CARD IMAGE POSITION
+========================================================= */
+
+/*
+ * Collection arama sonuçlarındaki Set / Paket / Figür
+ * görsellerini kartın üst kenarından biraz uzaklaştır.
+ */
+
+.collection-filter-result-visual {
+  margin-top: 10px;
+  margin-bottom: 6px;
+  align-self: center;
+}
+
+
+@media (max-width: 760px) {
+  .collection-filter-result-card {
+    padding-top: 20px;
+  }
+
+  .collection-filter-result-visual {
+    margin-top: 12px;
+    margin-bottom: 8px;
+  }
+}

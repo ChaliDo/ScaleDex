@@ -7,7 +7,14 @@ import {
   setDoc,
 } from "firebase/firestore";
 
-import { db } from "../firebase/firebase";
+import {
+  db,
+} from "../firebase/firebase";
+
+import {
+  getCollectionSnapshot,
+  saveCollectionSnapshot,
+} from "./offlineCacheService";
 
 
 export const COLLECTION_ITEM_TYPES = {
@@ -18,7 +25,7 @@ export const COLLECTION_ITEM_TYPES = {
 
 
 /* =========================================================
-   REALTIME COLLECTION
+   REALTIME + OFFLINE COLLECTION
 ========================================================= */
 
 export function subscribeToCollection(
@@ -26,238 +33,418 @@ export function subscribeToCollection(
   onChange,
   onError
 ) {
-
-  const uid = String(userId || "").trim();
+  const uid =
+    normalizeId(
+      userId
+    );
 
 
   if (!uid) {
     onChange?.(
-      createEmptyCollection()
+      createEmptyCollectionResult()
     );
 
     return () => {};
   }
 
 
-  const collectionRef = collection(
-    db,
-    "users",
+  let active =
+    true;
+
+
+  /*
+   * Firestore cevap vermeden önce cihazdaki son ScaleDex
+   * snapshot'ını göster.
+   */
+  loadOfflineCollection(
     uid,
-    "collection"
+    onChange
   );
 
 
-  return onSnapshot(
-    collectionRef,
-
-    (snapshot)=>{
-
-      const result =
-        createEmptyCollection();
-
-
-      snapshot.docs.forEach(
-        (document)=>{
-
-          const data =
-            document.data();
+  const collectionRef =
+    collection(
+      db,
+      "users",
+      uid,
+      "collection"
+    );
 
 
-          /*
-            YENİ SİSTEM
+  const unsubscribe =
+    onSnapshot(
+      collectionRef,
 
-            {
-              itemType:"figure",
-              itemId:"001-01"
-            }
+      {
+        includeMetadataChanges:
+          true,
+      },
 
-          */
+      async (
+        snapshot
+      ) => {
+        if (!active) {
+          return;
+        }
 
-          if(
-            data.itemType &&
-            data.itemId
-          ){
 
-            const type =
-              normalizeType(
-                data.itemType
+        const collectionData =
+          parseCollectionSnapshot(
+            snapshot
+          );
+
+
+        const fromCache =
+          snapshot.metadata
+            .fromCache ===
+          true;
+
+
+        let savedAt =
+          Date.now();
+
+
+        /*
+         * Sadece server kaynaklı snapshot geldiğinde
+         * "son senkronizasyon" zamanını yeniliyoruz.
+         *
+         * Cache snapshot geldiyse mevcut savedAt bilgisini
+         * korumaya çalışıyoruz.
+         */
+        if (!fromCache) {
+          try {
+            const savedRecord =
+              await saveCollectionSnapshot(
+                uid,
+                collectionData
               );
 
-            const id =
-              normalizeId(
-                data.itemId
-              );
 
+            savedAt =
+              savedRecord?.savedAt ||
+              Date.now();
 
-            pushItem(
-              result,
-              type,
-              id
+          } catch (
+            error
+          ) {
+            console.warn(
+              "Collection offline snapshot could not be saved:",
+              error
             );
+          }
+
+        } else {
+          try {
+            const cachedRecord =
+              await getCollectionSnapshot(
+                uid
+              );
+
+
+            savedAt =
+              cachedRecord?.savedAt ||
+              Date.now();
+
+          } catch {
+            // Firestore cache verisi yine de kullanılabilir.
+          }
+        }
+
+
+        if (!active) {
+          return;
+        }
+
+
+        onChange?.({
+          ...collectionData,
+
+          source:
+            fromCache
+              ? "firestore-cache"
+              : "server",
+
+          fromCache,
+
+          lastSyncedAt:
+            savedAt,
+        });
+      },
+
+      async (
+        error
+      ) => {
+        console.error(
+          "Collection subscription failed:",
+          error
+        );
+
+
+        /*
+         * Firestore subscription hata verirse son ScaleDex
+         * snapshot'ına geri düş.
+         */
+        try {
+          const offlineRecord =
+            await getCollectionSnapshot(
+              uid
+            );
+
+
+          if (
+            active &&
+            offlineRecord?.data
+          ) {
+            onChange?.({
+              ...normalizeCollectionData(
+                offlineRecord.data
+              ),
+
+              source:
+                "offline-snapshot",
+
+              fromCache:
+                true,
+
+              lastSyncedAt:
+                offlineRecord.savedAt ||
+                null,
+            });
+
 
             return;
           }
 
-
-
-          /*
-            ESKİ SİSTEMLER
-
-            figureId
-            setId
-            packageId
-
-          */
-
-
-          if(data.figureId){
-
-            result.ownedFigureIds.push(
-              normalizeId(
-                data.figureId
-              )
-            );
-
-          }
-
-
-          if(data.setId){
-
-            result.ownedSetIds.push(
-              normalizeId(
-                data.setId
-              )
-            );
-
-          }
-
-
-          if(data.setNumber){
-
-            result.ownedSetIds.push(
-              normalizeSet(
-                data.setNumber
-              )
-            );
-
-          }
-
-
-          if(data.packageId){
-
-            result.ownedPackageIds.push(
-              normalizeId(
-                data.packageId
-              )
-            );
-
-          }
-
-
-          /*
-             Array format desteği
-          */
-
-
-          if(
-            Array.isArray(
-              data.figureIds
-            )
-          ){
-
-            result.ownedFigureIds.push(
-              ...data.figureIds.map(
-                normalizeId
-              )
-            );
-
-          }
-
-
-          if(
-            Array.isArray(
-              data.setIds
-            )
-          ){
-
-            result.ownedSetIds.push(
-              ...data.setIds.map(
-                normalizeSet
-              )
-            );
-
-          }
-
-
+        } catch (
+          offlineError
+        ) {
+          console.error(
+            "Offline collection fallback failed:",
+            offlineError
+          );
         }
-      );
 
 
-
-      const cleaned = {
-
-        ownedFigureIds:
-          unique(
-            result.ownedFigureIds
-          ),
-
-        ownedSetIds:
-          unique(
-            result.ownedSetIds
-          ),
-
-        ownedPackageIds:
-          unique(
-            result.ownedPackageIds
-          ),
-
-      };
+        if (active) {
+          onError?.(
+            error
+          );
+        }
+      }
+    );
 
 
+  return () => {
+    active =
+      false;
 
-      console.log(
-        "COLLECTION RESULT",
-        cleaned
-      );
-
-
-      onChange?.(
-        cleaned
-      );
-
-
-    },
-
-
-    (error)=>{
-
-      console.error(
-        error
-      );
-
-      onError?.(
-        error
-      );
-
-    }
-
-  );
-
+    unsubscribe();
+  };
 }
 
+
+/* =========================================================
+   LOAD OFFLINE FIRST
+========================================================= */
+
+async function loadOfflineCollection(
+  uid,
+  onChange
+) {
+  try {
+    const offlineRecord =
+      await getCollectionSnapshot(
+        uid
+      );
+
+
+    if (
+      !offlineRecord?.data
+    ) {
+      return;
+    }
+
+
+    onChange?.({
+      ...normalizeCollectionData(
+        offlineRecord.data
+      ),
+
+      source:
+        "offline-snapshot",
+
+      fromCache:
+        true,
+
+      lastSyncedAt:
+        offlineRecord.savedAt ||
+        null,
+    });
+
+  } catch (
+    error
+  ) {
+    console.warn(
+      "Offline collection could not be loaded:",
+      error
+    );
+  }
+}
+
+
+/* =========================================================
+   FIRESTORE SNAPSHOT PARSER
+========================================================= */
+
+function parseCollectionSnapshot(
+  snapshot
+) {
+  const result =
+    createEmptyCollection();
+
+
+  snapshot.docs.forEach(
+    (
+      document
+    ) => {
+      const data =
+        document.data();
+
+
+      /* ===================================================
+         CURRENT FORMAT
+      =================================================== */
+
+      if (
+        data.itemType &&
+        data.itemId
+      ) {
+        const type =
+          normalizeType(
+            data.itemType
+          );
+
+
+        const id =
+          normalizeId(
+            data.itemId
+          );
+
+
+        pushItem(
+          result,
+          type,
+          id
+        );
+
+
+        return;
+      }
+
+
+      /* ===================================================
+         LEGACY FORMATS
+      =================================================== */
+
+      if (
+        data.figureId
+      ) {
+        result
+          .ownedFigureIds
+          .push(
+            normalizeId(
+              data.figureId
+            )
+          );
+      }
+
+
+      if (
+        data.setId
+      ) {
+        result
+          .ownedSetIds
+          .push(
+            normalizeSet(
+              data.setId
+            )
+          );
+      }
+
+
+      if (
+        data.setNumber
+      ) {
+        result
+          .ownedSetIds
+          .push(
+            normalizeSet(
+              data.setNumber
+            )
+          );
+      }
+
+
+      if (
+        data.packageId
+      ) {
+        result
+          .ownedPackageIds
+          .push(
+            normalizeId(
+              data.packageId
+            )
+          );
+      }
+
+
+      if (
+        Array.isArray(
+          data.figureIds
+        )
+      ) {
+        result
+          .ownedFigureIds
+          .push(
+            ...data.figureIds.map(
+              normalizeId
+            )
+          );
+      }
+
+
+      if (
+        Array.isArray(
+          data.setIds
+        )
+      ) {
+        result
+          .ownedSetIds
+          .push(
+            ...data.setIds.map(
+              normalizeSet
+            )
+          );
+      }
+    }
+  );
+
+
+  return normalizeCollectionData(
+    result
+  );
+}
 
 
 /* =========================================================
    ADD
 ========================================================= */
 
-
 export async function addCollectionItem({
   userId,
   itemType,
   itemId,
-}){
-
+}) {
   const uid =
     normalizeId(
       userId
@@ -276,21 +463,18 @@ export async function addCollectionItem({
     );
 
 
-  if(
+  if (
     !uid ||
     !type ||
     !id
-  ){
-
+  ) {
     throw new Error(
       "INVALID_COLLECTION_ITEM"
     );
-
   }
 
 
-
-  const ref =
+  const reference =
     doc(
       db,
       "users",
@@ -300,48 +484,48 @@ export async function addCollectionItem({
     );
 
 
-
+  /*
+   * Firestore offline persistence açıksa bu write internet
+   * olmadığında local queue'ya alınır ve bağlantı geldiğinde
+   * otomatik senkronize edilir.
+   */
   await setDoc(
-    ref,
+    reference,
+
     {
+      itemType:
+        type,
 
-      itemType:type,
-
-      itemId:id,
+      itemId:
+        id,
 
       createdAt:
         serverTimestamp(),
 
       updatedAt:
         serverTimestamp(),
-
     },
 
     {
-      merge:true
+      merge:
+        true,
     }
-
   );
 
 
   return id;
-
 }
-
-
 
 
 /* =========================================================
    REMOVE
 ========================================================= */
 
-
 export async function removeCollectionItem({
   userId,
   itemType,
   itemId,
-}){
-
+}) {
   const uid =
     normalizeId(
       userId
@@ -360,7 +544,18 @@ export async function removeCollectionItem({
     );
 
 
-  const ref =
+  if (
+    !uid ||
+    !type ||
+    !id
+  ) {
+    throw new Error(
+      "INVALID_COLLECTION_ITEM"
+    );
+  }
+
+
+  const reference =
     doc(
       db,
       "users",
@@ -371,103 +566,101 @@ export async function removeCollectionItem({
 
 
   await deleteDoc(
-    ref
+    reference
   );
 
 
   return id;
-
 }
-
 
 
 /* =========================================================
    OWNERSHIP
 ========================================================= */
 
-
 export async function setCollectionItemOwned({
- userId,
- itemType,
- itemId,
- owned
-}){
+  userId,
+  itemType,
+  itemId,
+  owned,
+}) {
+  if (owned) {
+    return addCollectionItem({
+      userId,
+      itemType,
+      itemId,
+    });
+  }
 
- if(owned){
 
-  return addCollectionItem({
+  return removeCollectionItem({
     userId,
     itemType,
-    itemId
+    itemId,
   });
-
- }
-
-
- return removeCollectionItem({
-   userId,
-   itemType,
-   itemId
- });
-
-
 }
-
-
 
 
 export async function setFigureOwned(
   userOrOptions,
   figureIdArg,
   ownedArg
-){
-
+) {
   const options =
-    typeof userOrOptions === "object" &&
-    userOrOptions !== null
+    typeof userOrOptions ===
+      "object" &&
+    userOrOptions !==
+      null
       ? userOrOptions
       : {
-          userId: userOrOptions,
-          figureId: figureIdArg,
-          owned: ownedArg,
+          userId:
+            userOrOptions,
+
+          figureId:
+            figureIdArg,
+
+          owned:
+            ownedArg,
         };
 
 
   return setCollectionItemOwned({
-
     userId:
       options.userId,
 
     itemType:
-      COLLECTION_ITEM_TYPES.FIGURE,
+      COLLECTION_ITEM_TYPES
+        .FIGURE,
 
     itemId:
       options.figureId,
 
     owned:
       options.owned,
-
   });
-
 }
-
-
 
 
 export async function setSetOwned(
   userOrOptions,
   setIdArg,
   ownedArg
-){
-
+) {
   const options =
-    typeof userOrOptions === "object" &&
-    userOrOptions !== null
+    typeof userOrOptions ===
+      "object" &&
+    userOrOptions !==
+      null
       ? userOrOptions
       : {
-          userId: userOrOptions,
-          setId: setIdArg,
-          owned: ownedArg,
+          userId:
+            userOrOptions,
+
+          setId:
+            setIdArg,
+
+          owned:
+            ownedArg,
         };
 
 
@@ -477,12 +670,12 @@ export async function setSetOwned(
 
 
   return setCollectionItemOwned({
-
     userId:
       options.userId,
 
     itemType:
-      COLLECTION_ITEM_TYPES.SET,
+      COLLECTION_ITEM_TYPES
+        .SET,
 
     itemId:
       normalizeSet(
@@ -491,174 +684,243 @@ export async function setSetOwned(
 
     owned:
       options.owned,
-
   });
-
 }
-
-
 
 
 export async function setPackageOwned(
   userOrOptions,
   packageIdArg,
   ownedArg
-){
-
+) {
   const options =
-    typeof userOrOptions === "object" &&
-    userOrOptions !== null
+    typeof userOrOptions ===
+      "object" &&
+    userOrOptions !==
+      null
       ? userOrOptions
       : {
-          userId: userOrOptions,
-          packageId: packageIdArg,
-          owned: ownedArg,
+          userId:
+            userOrOptions,
+
+          packageId:
+            packageIdArg,
+
+          owned:
+            ownedArg,
         };
 
 
   return setCollectionItemOwned({
-
     userId:
       options.userId,
 
     itemType:
-      COLLECTION_ITEM_TYPES.PACKAGE,
+      COLLECTION_ITEM_TYPES
+        .PACKAGE,
 
     itemId:
       options.packageId,
 
     owned:
       options.owned,
-
   });
-
 }
-
 
 
 /* =========================================================
-   EMPTY
+   EMPTY COLLECTION
 ========================================================= */
 
+export function createEmptyCollection() {
+  return {
+    ownedFigureIds:
+      [],
 
-export function createEmptyCollection(){
+    ownedSetIds:
+      [],
 
- return {
-
-  ownedFigureIds:[],
-
-  ownedSetIds:[],
-
-  ownedPackageIds:[]
-
- };
-
+    ownedPackageIds:
+      [],
+  };
 }
 
+
+export function createEmptyCollectionResult() {
+  return {
+    ...createEmptyCollection(),
+
+    source:
+      "empty",
+
+    fromCache:
+      false,
+
+    lastSyncedAt:
+      null,
+  };
+}
+
+
+/* =========================================================
+   NORMALIZE COLLECTION
+========================================================= */
+
+function normalizeCollectionData(
+  data
+) {
+  return {
+    ownedFigureIds:
+      unique(
+        Array.isArray(
+          data?.ownedFigureIds
+        )
+          ? data
+              .ownedFigureIds
+              .map(
+                normalizeId
+              )
+          : []
+      ),
+
+    ownedSetIds:
+      unique(
+        Array.isArray(
+          data?.ownedSetIds
+        )
+          ? data
+              .ownedSetIds
+              .map(
+                normalizeSet
+              )
+          : []
+      ),
+
+    ownedPackageIds:
+      unique(
+        Array.isArray(
+          data?.ownedPackageIds
+        )
+          ? data
+              .ownedPackageIds
+              .map(
+                normalizeId
+              )
+          : []
+      ),
+  };
+}
 
 
 /* =========================================================
    HELPERS
 ========================================================= */
 
-
 function pushItem(
- result,
- type,
- id
-){
-
- if(
-  type === "figure"
- )
- {
-  result.ownedFigureIds.push(id);
- }
-
-
- if(
-  type === "set"
- )
- {
-  result.ownedSetIds.push(
-    normalizeSet(id)
-  );
- }
+  result,
+  type,
+  id
+) {
+  if (
+    type ===
+    COLLECTION_ITEM_TYPES
+      .FIGURE
+  ) {
+    result
+      .ownedFigureIds
+      .push(
+        id
+      );
+  }
 
 
- if(
-  type === "package"
- )
- {
-  result.ownedPackageIds.push(id);
- }
+  if (
+    type ===
+    COLLECTION_ITEM_TYPES
+      .SET
+  ) {
+    result
+      .ownedSetIds
+      .push(
+        normalizeSet(
+          id
+        )
+      );
+  }
 
+
+  if (
+    type ===
+    COLLECTION_ITEM_TYPES
+      .PACKAGE
+  ) {
+    result
+      .ownedPackageIds
+      .push(
+        id
+      );
+  }
 }
-
 
 
 function normalizeType(
- value
-){
-
- return String(
-  value || ""
- )
- .trim()
- .toLowerCase();
-
+  value
+) {
+  return String(
+    value ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
 }
-
 
 
 function normalizeId(
- value
-){
-
- return String(
-  value || ""
- )
- .trim();
-
+  value
+) {
+  return String(
+    value ||
+    ""
+  ).trim();
 }
-
 
 
 function normalizeSet(
- value
-){
-
- const digits =
- String(
-  value || ""
- )
- .replace(
-  /\D/g,
-  ""
- );
-
-
- if(!digits)
- return "";
+  value
+) {
+  const digits =
+    String(
+      value ||
+      ""
+    ).replace(
+      /\D/g,
+      ""
+    );
 
 
- return digits.padStart(
-  3,
-  "0"
- );
+  if (!digits) {
+    return "";
+  }
 
+
+  return digits.padStart(
+    3,
+    "0"
+  );
 }
 
 
-
 function unique(
- values
-){
-
- return [
-  ...new Set(
-    values.filter(Boolean)
-  )
- ];
-
+  values
+) {
+  return [
+    ...new Set(
+      (
+        values ||
+        []
+      ).filter(
+        Boolean
+      )
+    ),
+  ];
 }

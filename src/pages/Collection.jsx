@@ -36,6 +36,7 @@ import {
 import {
   COLLECTION_FILTER_STATUS,
   COLLECTION_FILTER_TYPE,
+  COLLECTION_ITEM_STATUS,
   createCollectionFilterItems,
   filterCollectionItems,
   getCollectionFilterCounts,
@@ -61,6 +62,8 @@ function Collection() {
     ownedFigures,
     collectionLoading,
     collectionError,
+    collectionOffline,
+    collectionLastSyncedAt,
   } = useCollection(
     user?.uid
   );
@@ -679,6 +682,23 @@ function Collection() {
 
 
       {/* ===================================================
+          SYNC STATUS
+      =================================================== */}
+
+      <CollectionSyncStatus
+        offline={
+          collectionOffline
+        }
+        lastSyncedAt={
+          collectionLastSyncedAt
+        }
+        isTurkish={
+          isTurkish
+        }
+      />
+
+
+      {/* ===================================================
           SUMMARY
       =================================================== */}
 
@@ -799,8 +819,8 @@ function Collection() {
 
             <p>
               {isTurkish
-                ? "Bir Pokémon, paket numarası veya set adı ara. Katalogda varsa gösterilir; yanında sende VAR mı YOK mu görürsün."
-                : "Search for a Pokémon, package number or set name. Catalogue matches are shown with their OWNED or MISSING status."}
+                ? "Bir Pokémon, paket numarası veya set adı ara. Katalogdaki öğelerin sende tamamı var mı, kısmen var mı veya eksik mi anında gör."
+                : "Search for a Pokémon, package number or set name. See whether catalogue items are complete, partial or missing from your collection."}
             </p>
 
           </div>
@@ -832,8 +852,6 @@ function Collection() {
 
         </div>
 
-
-        {/* STATUS FILTER */}
 
         <div className="collection-filter-group">
 
@@ -885,6 +903,24 @@ function Collection() {
             <FilterButton
               active={
                 statusFilter ===
+                COLLECTION_FILTER_STATUS.PARTIAL
+              }
+              onClick={
+                () =>
+                  setStatusFilter(
+                    COLLECTION_FILTER_STATUS.PARTIAL
+                  )
+              }
+            >
+              {isTurkish
+                ? `Kısmi (${filterCounts.partial})`
+                : `Partial (${filterCounts.partial})`}
+            </FilterButton>
+
+
+            <FilterButton
+              active={
+                statusFilter ===
                 COLLECTION_FILTER_STATUS.MISSING
               }
               onClick={
@@ -903,8 +939,6 @@ function Collection() {
 
         </div>
 
-
-        {/* TYPE FILTER */}
 
         <div className="collection-filter-group">
 
@@ -993,8 +1027,6 @@ function Collection() {
         </div>
 
 
-        {/* RESULT HEADING */}
-
         <div className="collection-filter-result-heading">
 
           <strong>
@@ -1022,8 +1054,6 @@ function Collection() {
 
         </div>
 
-
-        {/* RESULTS */}
 
         {filteredItems.length ===
         0 ? (
@@ -1604,18 +1634,42 @@ function CollectionFilterResult({
     );
 
 
-  const statusLabel =
-    item.owned
-      ? (
-          isTurkish
-            ? "VAR"
-            : "OWNED"
-        )
-      : (
-          isTurkish
-            ? "YOK"
-            : "MISSING"
-        );
+  const itemStatus =
+    item.status ||
+    (
+      item.owned
+        ? COLLECTION_ITEM_STATUS.OWNED
+        : COLLECTION_ITEM_STATUS.MISSING
+    );
+
+
+  const isOwned =
+    itemStatus ===
+    COLLECTION_ITEM_STATUS.OWNED;
+
+
+  const isPartial =
+    itemStatus ===
+    COLLECTION_ITEM_STATUS.PARTIAL;
+
+
+  let statusLabel =
+    isTurkish
+      ? "YOK"
+      : "MISSING";
+
+
+  if (isOwned) {
+    statusLabel =
+      isTurkish
+        ? "VAR"
+        : "OWNED";
+  } else if (isPartial) {
+    statusLabel =
+      isTurkish
+        ? "KISMİ"
+        : "PARTIAL";
+  }
 
 
   const destination =
@@ -1624,17 +1678,39 @@ function CollectionFilterResult({
       : "#";
 
 
+  let resultCardClass =
+    "collection-filter-result-card collection-filter-result-missing";
+
+
+  if (isOwned) {
+    resultCardClass =
+      "collection-filter-result-card collection-filter-result-owned";
+  } else if (isPartial) {
+    resultCardClass =
+      "collection-filter-result-card collection-filter-result-partial";
+  }
+
+
+  let statusClass =
+    "collection-filter-status collection-filter-status-missing";
+
+
+  if (isOwned) {
+    statusClass =
+      "collection-filter-status collection-filter-status-owned";
+  } else if (isPartial) {
+    statusClass =
+      "collection-filter-status collection-filter-status-partial";
+  }
+
+
   return (
     <Link
       to={
         destination
       }
       className={
-        `collection-filter-result-card ${
-          item.owned
-            ? "collection-filter-result-owned"
-            : "collection-filter-result-missing"
-        }`
+        resultCardClass
       }
     >
 
@@ -1713,9 +1789,7 @@ function CollectionFilterResult({
 
       <strong
         className={
-          item.owned
-            ? "collection-filter-status collection-filter-status-owned"
-            : "collection-filter-status collection-filter-status-missing"
+          statusClass
         }
       >
         {statusLabel}
@@ -1733,10 +1807,6 @@ function CollectionFilterResult({
 function FilterResultImage({
   item,
 }) {
-  /* =======================================================
-     SET
-  ======================================================= */
-
   if (
     item.type ===
     COLLECTION_FILTER_TYPE.SET
@@ -1764,20 +1834,11 @@ function FilterResultImage({
         alt={
           item.name
         }
-        style={{
-          transform:
-            getImageTransform(
-              set
-            ),
-        }}
+        className="collection-filter-result-image"
       />
     );
   }
 
-
-  /* =======================================================
-     PACKAGE
-  ======================================================= */
 
   if (
     item.type ===
@@ -1798,10 +1859,6 @@ function FilterResultImage({
     );
   }
 
-
-  /* =======================================================
-     FIGURE
-  ======================================================= */
 
   if (
     item.type ===
@@ -1830,12 +1887,7 @@ function FilterResultImage({
         alt={
           item.name
         }
-        style={{
-          transform:
-            getImageTransform(
-              figure
-            ),
-        }}
+        className="collection-filter-result-image"
       />
     );
   }
@@ -1969,6 +2021,94 @@ function AdminAlignedSetImage({
       />
 
     </div>
+  );
+}
+
+
+/* =========================================================
+   SYNC STATUS
+========================================================= */
+
+function CollectionSyncStatus({
+  offline,
+  lastSyncedAt,
+  isTurkish,
+}) {
+  const formattedDate =
+    lastSyncedAt
+      ? new Intl.DateTimeFormat(
+          isTurkish
+            ? "tr-TR"
+            : "en-US",
+          {
+            dateStyle:
+              "medium",
+
+            timeStyle:
+              "short",
+          }
+        ).format(
+          new Date(
+            lastSyncedAt
+          )
+        )
+      : null;
+
+
+  return (
+    <section
+      className={
+        offline
+          ? "collection-sync-status collection-sync-status-offline"
+          : "collection-sync-status collection-sync-status-online"
+      }
+    >
+
+      <div className="collection-sync-status-indicator" />
+
+
+      <div>
+
+        <strong>
+          {offline
+            ? (
+                isTurkish
+                  ? "Çevrimdışı"
+                  : "Offline"
+              )
+            : (
+                isTurkish
+                  ? "Güncel"
+                  : "Up to date"
+              )}
+        </strong>
+
+
+        <span>
+          {formattedDate
+            ? (
+                offline
+                  ? (
+                      isTurkish
+                        ? `Son kayıt: ${formattedDate}`
+                        : `Last saved: ${formattedDate}`
+                    )
+                  : (
+                      isTurkish
+                        ? `Son senkronizasyon: ${formattedDate}`
+                        : `Last synced: ${formattedDate}`
+                    )
+              )
+            : (
+                isTurkish
+                  ? "Henüz senkronizasyon bilgisi yok"
+                  : "No synchronization information yet"
+              )}
+        </span>
+
+      </div>
+
+    </section>
   );
 }
 

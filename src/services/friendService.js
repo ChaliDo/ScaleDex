@@ -17,6 +17,15 @@ import {
   db,
 } from "../firebase/firebase";
 
+import {
+  getFriendProfileSnapshotByTrainerCode,
+  getFriendProfileSnapshotByUid,
+  getFriendshipSnapshot,
+  isOffline,
+  saveFriendProfileSnapshot,
+  saveFriendshipSnapshot,
+} from "./offlineCacheService";
+
 
 /* =========================================================
    HELPERS
@@ -45,18 +54,15 @@ function normalizeFavoritePokemon(
 ) {
   if (
     !pokemon ||
-    typeof pokemon !==
-      "object"
+    typeof pokemon !== "object"
   ) {
     return null;
   }
-
 
   const id =
     clean(
       pokemon.id
     ).toLowerCase();
-
 
   const englishName =
     clean(
@@ -64,12 +70,10 @@ function normalizeFavoritePokemon(
       pokemon.name
     );
 
-
   const formName =
     clean(
       pokemon.formName
     );
-
 
   const regionalForm =
     clean(
@@ -77,12 +81,10 @@ function normalizeFavoritePokemon(
     ).toLowerCase() ||
     null;
 
-
   const dexValue =
     Number(
       pokemon.nationalDexNumber
     );
-
 
   const nationalDexNumber =
     Number.isInteger(
@@ -92,7 +94,6 @@ function normalizeFavoritePokemon(
       ? dexValue
       : null;
 
-
   if (
     !id ||
     !englishName ||
@@ -100,7 +101,6 @@ function normalizeFavoritePokemon(
   ) {
     return null;
   }
-
 
   return {
     id,
@@ -122,12 +122,10 @@ function normalizePublicProfile(
 ) {
   if (
     !profile ||
-    typeof profile !==
-      "object"
+    typeof profile !== "object"
   ) {
     return null;
   }
-
 
   return {
     uid:
@@ -191,33 +189,70 @@ export async function findPublicProfileByTrainerCode(
       code
     );
 
-
   if (!normalizedCode) {
     return null;
   }
 
+  try {
+    const snapshot =
+      await getDoc(
+        doc(
+          db,
+          "publicProfiles",
+          normalizedCode
+        )
+      );
 
-  const snapshot =
-    await getDoc(
-      doc(
-        db,
-        "publicProfiles",
-        normalizedCode
-      )
-    );
+    if (
+      snapshot.exists()
+    ) {
+      const profile =
+        normalizePublicProfile(
+          snapshot.data(),
+          snapshot.id
+        );
 
+      if (profile) {
+        await saveFriendProfileSnapshot(
+          profile
+        );
+      }
 
-  if (
-    !snapshot.exists()
+      return profile;
+    }
+
+    /*
+     * Online durumdaysak ve gerçekten profil yoksa
+     * null dön.
+     *
+     * Offline durumdaysak Firestore cache bu belgeyi
+     * bilmiyor olabilir. ScaleDex'in kendi snapshot'ına
+     * düşeceğiz.
+     */
+    if (!isOffline()) {
+      return null;
+    }
+
+  } catch (
+    error
   ) {
-    return null;
+    console.warn(
+      "Public profile lookup failed, trying offline snapshot:",
+      error
+    );
   }
 
+  const offlineRecord =
+    await getFriendProfileSnapshotByTrainerCode(
+      normalizedCode
+    );
 
-  return normalizePublicProfile(
-    snapshot.data(),
-    snapshot.id
-  );
+  return offlineRecord?.data
+    ? normalizePublicProfile(
+        offlineRecord.data,
+        normalizedCode
+      )
+    : null;
 }
 
 
@@ -233,54 +268,78 @@ export async function findPublicProfileByUid(
       userId
     );
 
-
   if (!uid) {
     return null;
   }
 
+  try {
+    const profileQuery =
+      query(
+        collection(
+          db,
+          "publicProfiles"
+        ),
 
-  const profileQuery =
-    query(
-      collection(
-        db,
-        "publicProfiles"
-      ),
+        where(
+          "uid",
+          "==",
+          uid
+        ),
 
-      where(
-        "uid",
-        "==",
-        uid
-      ),
+        limit(
+          1
+        )
+      );
 
-      limit(
-        1
-      )
-    );
+    const snapshot =
+      await getDocs(
+        profileQuery
+      );
 
+    if (
+      !snapshot.empty
+    ) {
+      const profileDoc =
+        snapshot.docs[0];
 
-  const snapshot =
-    await getDocs(
-      profileQuery
-    );
+      const profile =
+        normalizePublicProfile(
+          profileDoc.data(),
+          profileDoc.id
+        );
 
+      if (profile) {
+        await saveFriendProfileSnapshot(
+          profile
+        );
+      }
 
-  if (
-    snapshot.empty
+      return profile;
+    }
+
+    if (!isOffline()) {
+      return null;
+    }
+
+  } catch (
+    error
   ) {
-    return null;
+    console.warn(
+      "Public profile UID lookup failed, trying offline snapshot:",
+      error
+    );
   }
 
+  const offlineRecord =
+    await getFriendProfileSnapshotByUid(
+      uid
+    );
 
-  const profileDoc =
-    snapshot.docs[
-      0
-    ];
-
-
-  return normalizePublicProfile(
-    profileDoc.data(),
-    profileDoc.id
-  );
+  return offlineRecord?.data
+    ? normalizePublicProfile(
+        offlineRecord.data
+      )
+    : null;
 }
 
 
@@ -297,12 +356,10 @@ export async function areUsersFriends(
       currentUserId
     );
 
-
   const otherUid =
     clean(
       otherUserId
     );
-
 
   if (
     !currentUid ||
@@ -311,20 +368,72 @@ export async function areUsersFriends(
     return false;
   }
 
+  try {
+    const snapshot =
+      await getDoc(
+        doc(
+          db,
+          "users",
+          currentUid,
+          "friends",
+          otherUid
+        )
+      );
 
-  const snapshot =
-    await getDoc(
-      doc(
-        db,
-        "users",
-        currentUid,
-        "friends",
-        otherUid
-      )
+    const friends =
+      snapshot.exists();
+
+    /*
+     * Online durumdayken arkadaşlık sonucunu ayrıca
+     * ScaleDex offline cache'ine kaydet.
+     */
+    if (!isOffline()) {
+      await saveFriendshipSnapshot({
+        currentUserId:
+          currentUid,
+
+        friendUserId:
+          otherUid,
+
+        areFriends:
+          friends,
+      });
+    }
+
+    /*
+     * Arkadaşlık Firestore'dan doğrulandıysa direkt dön.
+     * Online durumdaysak false sonucu da kesin kabul edilir.
+     */
+    if (
+      friends ||
+      !isOffline()
+    ) {
+      return friends;
+    }
+
+  } catch (
+    error
+  ) {
+    console.warn(
+      "Friendship check failed, trying offline snapshot:",
+      error
+    );
+  }
+
+  /*
+   * İnternet yoksa son doğrulanmış arkadaşlık durumuna düş.
+   */
+  const offlineRecord =
+    await getFriendshipSnapshot(
+      currentUid,
+      otherUid
     );
 
-
-  return snapshot.exists();
+  return (
+    offlineRecord?.data
+      ?.areFriends ===
+    true
+  );
 }
 
 
@@ -341,12 +450,10 @@ export async function hasSentFriendRequest({
       fromUserId
     );
 
-
   const toUid =
     clean(
       toUserId
     );
-
 
   if (
     !fromUid ||
@@ -355,13 +462,10 @@ export async function hasSentFriendRequest({
     return false;
   }
 
-
   /*
    * Friend request karşı tarafın
-   * users/{uid}/friendRequests altında
-   * saklanıyor.
+   * users/{uid}/friendRequests altında saklanıyor.
    */
-
   const snapshot =
     await getDoc(
       doc(
@@ -373,13 +477,11 @@ export async function hasSentFriendRequest({
       )
     );
 
-
   if (
     !snapshot.exists()
   ) {
     return false;
   }
-
 
   return (
     snapshot.data()
@@ -402,12 +504,10 @@ export async function sendFriendRequest({
       fromUser?.uid
     );
 
-
   const toUid =
     clean(
       toProfile?.uid
     );
-
 
   if (
     !fromUid ||
@@ -417,7 +517,6 @@ export async function sendFriendRequest({
       "INVALID_FRIEND_REQUEST"
     );
   }
-
 
   if (
     fromUid ===
@@ -444,7 +543,6 @@ export async function sendFriendRequest({
       )
     );
 
-
   if (
     existingFriend.exists()
   ) {
@@ -469,7 +567,6 @@ export async function sendFriendRequest({
       )
     );
 
-
   if (
     existingRequest.exists() &&
     existingRequest.data()
@@ -491,7 +588,6 @@ export async function sendFriendRequest({
       fromUid
     );
 
-
   if (!senderProfile) {
     throw new Error(
       "SENDER_PUBLIC_PROFILE_NOT_FOUND"
@@ -512,13 +608,11 @@ export async function sendFriendRequest({
       fromUid
     );
 
-
   await setDoc(
     requestRef,
 
     {
       fromUid,
-
       toUid,
 
       status:
@@ -564,7 +658,6 @@ export async function sendFriendRequest({
     }
   );
 
-
   return true;
 }
 
@@ -583,7 +676,6 @@ export function subscribeToFriendRequests(
       userId
     );
 
-
   if (!uid) {
     onChange?.(
       []
@@ -591,7 +683,6 @@ export function subscribeToFriendRequests(
 
     return () => {};
   }
-
 
   return onSnapshot(
     collection(
@@ -618,7 +709,6 @@ export function subscribeToFriendRequests(
               "pending"
           );
 
-
       onChange?.(
         requests
       );
@@ -643,7 +733,6 @@ export function subscribeToFriends(
       userId
     );
 
-
   if (!uid) {
     onChange?.(
       []
@@ -651,7 +740,6 @@ export function subscribeToFriends(
 
     return () => {};
   }
-
 
   return onSnapshot(
     collection(
@@ -671,7 +759,6 @@ export function subscribeToFriends(
             ...item.data(),
           })
         );
-
 
       onChange?.(
         friends
@@ -696,13 +783,11 @@ export async function acceptFriendRequest({
       currentUser?.uid
     );
 
-
   const friendUid =
     clean(
       request?.fromUid ||
       request?.id
     );
-
 
   if (
     !currentUid ||
@@ -712,7 +797,6 @@ export async function acceptFriendRequest({
       "INVALID_FRIEND_REQUEST"
     );
   }
-
 
   if (
     currentUid ===
@@ -742,20 +826,16 @@ export async function acceptFriendRequest({
       ),
     ]);
 
-
   if (!currentProfile) {
     throw new Error(
       "CURRENT_PUBLIC_PROFILE_NOT_FOUND"
     );
   }
 
-
   /*
-   * Arkadaş public profile'ı bir nedenle
-   * bulunamazsa request üzerindeki snapshot
-   * verisini kullanıyoruz.
+   * Arkadaş public profile'ı bir nedenle bulunamazsa
+   * request üzerindeki snapshot verisini kullan.
    */
-
   const normalizedFriendProfile =
     friendProfile || {
       uid:
@@ -809,7 +889,6 @@ export async function acceptFriendRequest({
         "red",
     };
 
-
   const batch =
     writeBatch(
       db
@@ -828,7 +907,6 @@ export async function acceptFriendRequest({
       "friends",
       friendUid
     );
-
 
   batch.set(
     myFriendRef,
@@ -889,7 +967,6 @@ export async function acceptFriendRequest({
       "friends",
       currentUid
     );
-
 
   batch.set(
     theirFriendRef,
@@ -952,14 +1029,11 @@ export async function acceptFriendRequest({
       friendUid
     );
 
-
   batch.delete(
     requestRef
   );
 
-
   await batch.commit();
-
 
   return true;
 }
@@ -978,12 +1052,10 @@ export async function declineFriendRequest({
       currentUserId
     );
 
-
   const id =
     clean(
       requestId
     );
-
 
   if (
     !uid ||
@@ -994,7 +1066,6 @@ export async function declineFriendRequest({
     );
   }
 
-
   await deleteDoc(
     doc(
       db,
@@ -1004,7 +1075,6 @@ export async function declineFriendRequest({
       id
     )
   );
-
 
   return true;
 }
@@ -1023,12 +1093,10 @@ export async function removeFriend({
       currentUserId
     );
 
-
   const friendUid =
     clean(
       friendUserId
     );
-
 
   if (
     !currentUid ||
@@ -1039,12 +1107,10 @@ export async function removeFriend({
     );
   }
 
-
   const batch =
     writeBatch(
       db
     );
-
 
   batch.delete(
     doc(
@@ -1056,7 +1122,6 @@ export async function removeFriend({
     )
   );
 
-
   batch.delete(
     doc(
       db,
@@ -1067,9 +1132,7 @@ export async function removeFriend({
     )
   );
 
-
   await batch.commit();
-
 
   return true;
 }
