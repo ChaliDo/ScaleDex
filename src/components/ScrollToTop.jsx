@@ -49,6 +49,12 @@ function ScrollToTop() {
     useNavigationType();
 
 
+  const storageKey =
+    getScrollStorageKey(
+      location
+    );
+
+
   const latestScrollY =
     useRef(
       window.scrollY ||
@@ -78,12 +84,6 @@ function ScrollToTop() {
 
 
   useEffect(() => {
-    const storageKey =
-      getScrollStorageKey(
-        location
-      );
-
-
     let frameId =
       0;
 
@@ -155,19 +155,11 @@ function ScrollToTop() {
     };
 
   }, [
-    location.key,
-    location.pathname,
-    location.search,
+    storageKey,
   ]);
 
 
   useEffect(() => {
-    const storageKey =
-      getScrollStorageKey(
-        location
-      );
-
-
     if (
       navigationType !==
       "POP"
@@ -379,9 +371,7 @@ function ScrollToTop() {
     };
 
   }, [
-    location.key,
-    location.pathname,
-    location.search,
+    storageKey,
     navigationType,
   ]);
 

@@ -1,16 +1,13 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
 
+import ThemeContext from "./ThemeContext.js";
+
 const STORAGE_KEY =
   "scaledex-theme";
-
-const ThemeContext =
-  createContext(null);
 
 function getInitialTheme() {
   const savedTheme =
@@ -82,18 +79,3 @@ export function ThemeProvider({
     </ThemeContext.Provider>
   );
 }
-
-export function useTheme() {
-  const context =
-    useContext(ThemeContext);
-
-  if (!context) {
-    throw new Error(
-      "useTheme must be used inside ThemeProvider."
-    );
-  }
-
-  return context;
-}
-
-export default ThemeContext;

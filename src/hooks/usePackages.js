@@ -27,6 +27,23 @@ export default function usePackages(
   ] = useState("");
 
 
+  const setNumbersKey =
+    [
+      ...new Set(
+        (
+          setNumbers ||
+          []
+        )
+          .map(
+            normalizeSetNumber
+          )
+          .filter(
+            Boolean
+          )
+      ),
+    ].join("|");
+
+
   useEffect(() => {
     let cancelled =
       false;
@@ -44,20 +61,11 @@ export default function usePackages(
 
 
         const normalizedSetNumbers =
-          [
-            ...new Set(
-              (
-                setNumbers ||
-                []
+          setNumbersKey
+            ? setNumbersKey.split(
+                "|"
               )
-                .map(
-                  normalizeSetNumber
-                )
-                .filter(
-                  Boolean
-                )
-            ),
-          ];
+            : [];
 
 
         if (
@@ -161,9 +169,7 @@ export default function usePackages(
         true;
     };
   }, [
-    JSON.stringify(
-      setNumbers
-    ),
+    setNumbersKey,
   ]);
 
 

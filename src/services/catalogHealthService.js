@@ -161,19 +161,6 @@ export async function runCatalogHealthCheck() {
   */
 
 
-  const setNumbers =
-    new Set(
-      sets.map(
-        set =>
-          String(
-            set.setNumber ||
-            set.id
-          )
-      )
-    );
-
-
-
   sets.forEach(
     set => {
 

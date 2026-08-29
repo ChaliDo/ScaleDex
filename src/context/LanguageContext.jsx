@@ -1,12 +1,13 @@
 import {
-  createContext,
-  useContext,
+  useCallback,
   useMemo,
   useState,
 } from "react";
 
 import en from "../locales/en";
 import tr from "../locales/tr";
+
+import LanguageContext from "./LanguageContext.js";
 
 const STORAGE_KEY =
   "scaledex-language";
@@ -15,9 +16,6 @@ const translations = {
   en,
   tr,
 };
-
-const LanguageContext =
-  createContext(null);
 
 function getInitialLanguage() {
   const savedLanguage =
@@ -88,63 +86,76 @@ export function LanguageProvider({
     getInitialLanguage
   );
 
-  function setLanguage(
-    nextLanguage
-  ) {
-    if (
-      nextLanguage !== "tr" &&
-      nextLanguage !== "en"
-    ) {
-      return;
-    }
+  const setLanguage =
+    useCallback(
+      (nextLanguage) => {
+        if (
+          nextLanguage !== "tr" &&
+          nextLanguage !== "en"
+        ) {
+          return;
+        }
 
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      nextLanguage
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          nextLanguage
+        );
+
+        document.documentElement.lang =
+          nextLanguage;
+
+        setLanguageState(
+          nextLanguage
+        );
+      },
+      []
     );
 
-    document.documentElement.lang =
-      nextLanguage;
-
-    setLanguageState(
-      nextLanguage
+  const toggleLanguage =
+    useCallback(
+      () => {
+        setLanguage(
+          language === "tr"
+            ? "en"
+            : "tr"
+        );
+      },
+      [
+        language,
+        setLanguage,
+      ]
     );
-  }
 
-  function toggleLanguage() {
-    setLanguage(
-      language === "tr"
-        ? "en"
-        : "tr"
+  const t =
+    useCallback(
+      (
+        path,
+        variables = {}
+      ) => {
+        const selectedText =
+          getNestedValue(
+            translations[language],
+            path
+          );
+
+        const fallbackText =
+          getNestedValue(
+            translations.en,
+            path
+          );
+
+        const text =
+          selectedText ??
+          fallbackText ??
+          path;
+
+        return replaceVariables(
+          text,
+          variables
+        );
+      },
+      [language]
     );
-  }
-
-  function t(
-    path,
-    variables = {}
-  ) {
-    const selectedText =
-      getNestedValue(
-        translations[language],
-        path
-      );
-
-    const fallbackText =
-      getNestedValue(
-        translations.en,
-        path
-      );
-
-    const text =
-      selectedText ??
-      fallbackText ??
-      path;
-
-    return replaceVariables(
-      text,
-      variables
-    );
-  }
 
   const value =
     useMemo(
@@ -154,7 +165,12 @@ export function LanguageProvider({
         toggleLanguage,
         t,
       }),
-      [language]
+      [
+        language,
+        setLanguage,
+        toggleLanguage,
+        t,
+      ]
     );
 
   return (
@@ -165,20 +181,3 @@ export function LanguageProvider({
     </LanguageContext.Provider>
   );
 }
-
-export function useLanguage() {
-  const context =
-    useContext(
-      LanguageContext
-    );
-
-  if (!context) {
-    throw new Error(
-      "useLanguage must be used inside LanguageProvider."
-    );
-  }
-
-  return context;
-}
-
-export default LanguageContext;

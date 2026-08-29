@@ -61,6 +61,22 @@ function Settings() {
     language === "tr";
 
 
+  const userId =
+    user?.uid ||
+    "";
+
+
+  const userDisplayName =
+    user?.displayName ||
+    "";
+
+
+  const googlePhotoURL =
+    getGooglePhotoURL(
+      user
+    );
+
+
   const [
     profileLoading,
     setProfileLoading,
@@ -159,7 +175,7 @@ function Settings() {
 
 
     async function loadProfile() {
-      if (!user?.uid) {
+      if (!userId) {
         setProfileLoading(
           false
         );
@@ -180,7 +196,7 @@ function Settings() {
 
         const profile =
           await getUserProfile(
-            user.uid
+            userId
           );
 
 
@@ -191,7 +207,7 @@ function Settings() {
 
         setDisplayName(
           profile.displayName ||
-          user.displayName ||
+          userDisplayName ||
           ""
         );
 
@@ -204,9 +220,7 @@ function Settings() {
 
         setAvatarURL(
           profile.avatarURL ||
-          getGooglePhotoURL(
-            user
-          ) ||
+          googlePhotoURL ||
           ""
         );
 
@@ -270,7 +284,9 @@ function Settings() {
     };
 
   }, [
-    user?.uid,
+    userId,
+    userDisplayName,
+    googlePhotoURL,
     isTurkish,
   ]);
 

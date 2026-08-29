@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
 } from "react";
@@ -13,9 +11,7 @@ import {
   auth,
 } from "../firebase/firebase";
 
-
-const AuthContext =
-  createContext(null);
+import AuthContext from "./AuthContext.js";
 
 
 export function AuthProvider({
@@ -81,24 +77,3 @@ export function AuthProvider({
     </AuthContext.Provider>
   );
 }
-
-
-export function useAuth() {
-  const context =
-    useContext(
-      AuthContext
-    );
-
-
-  if (!context) {
-    throw new Error(
-      "useAuth must be used inside AuthProvider"
-    );
-  }
-
-
-  return context;
-}
-
-
-export default AuthContext;
