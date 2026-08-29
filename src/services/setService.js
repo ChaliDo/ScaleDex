@@ -589,8 +589,23 @@ function normalizeSetFormData({
 function normalizeSet(
   setData
 ) {
+  const setNumber =
+    normalizeSetNumber(
+      setData?.setNumber ||
+      setData?.id
+    );
+
   return {
     ...setData,
+
+    id:
+      setNumber ||
+      String(
+        setData?.id ||
+        ""
+      ).trim(),
+
+    setNumber,
 
     productType:
       setData.productType ||

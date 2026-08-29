@@ -47,6 +47,10 @@ import {
   SET_EDITIONS,
 } from "../services/setService";
 
+import {
+  normalizeSetNumber,
+} from "../services/progressService";
+
 function SetDetails() {
   const {
     setNumber,
@@ -230,11 +234,11 @@ function SetDetails() {
   ]);
 
   const normalizedSetNumber =
-    String(
+    normalizeSetNumber(
       setData?.setNumber ||
-      setNumber ||
-      ""
-    ).trim();
+      setData?.id ||
+      setNumber
+    );
 
   const releaseStatus =
     setData?.releaseStatus ||
@@ -268,17 +272,31 @@ function SetDetails() {
       ]
     );
 
-  const setOwned =
-    ownedSetIdSet.has(
-      normalizedSetNumber
-    );
-
-  const setQuantity =
+  const storedSetQuantity =
     Number(
       setQuantities?.[
         normalizedSetNumber
       ] || 0
     );
+
+  const setOwned =
+    ownedSetIdSet.has(
+      normalizedSetNumber
+    ) ||
+    storedSetQuantity > 0;
+
+  /*
+   * Legacy collection records may contain an owned set ID without
+   * an explicit quantity. Treat those records as one copy so the
+   * quantity control never disappears for an already-owned set.
+   */
+  const setQuantity =
+    setOwned
+      ? Math.max(
+          1,
+          storedSetQuantity
+        )
+      : 0;
 
   const packageOwnedFigureIds =
     useMemo(() => {
@@ -1170,7 +1188,7 @@ function SetDetails() {
                         : "Add Set to Collection"}
               </button>
 
-              {!ownershipLocked && setOwned && (
+              {!ownershipLocked && (
                 <QuantityControl
                   quantity={
                     setQuantity
