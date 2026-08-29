@@ -16,6 +16,10 @@ import {
   saveCollectionSnapshot,
 } from "./offlineCacheService";
 
+import {
+  normalizeCollectionQuantity,
+} from "./quantityService";
+
 
 export const COLLECTION_ITEM_TYPES = {
   SET:
@@ -329,7 +333,7 @@ function parseCollectionSnapshot(
 
 
         const quantity =
-          normalizeQuantity(
+          normalizeCollectionQuantity(
             data.quantity,
             1
           );
@@ -480,9 +484,12 @@ export async function addCollectionItem({
 
 
   const normalizedQuantity =
-    normalizeQuantity(
-      quantity,
-      1
+    Math.max(
+      1,
+      normalizeCollectionQuantity(
+        quantity,
+        1
+      )
     );
 
 
@@ -579,7 +586,7 @@ export async function setCollectionItemQuantity({
 
 
   const normalizedQuantity =
-    normalizeQuantity(
+    normalizeCollectionQuantity(
       quantity,
       0
     );
@@ -1265,7 +1272,7 @@ function pushItem(
 
 
   const normalizedQuantity =
-    normalizeQuantity(
+    normalizeCollectionQuantity(
       quantity,
       1
     );
@@ -1469,7 +1476,7 @@ function normalizeQuantityMap(
 
 
       const quantity =
-        normalizeQuantity(
+        normalizeCollectionQuantity(
           rawQuantity,
           0
         );
@@ -1489,42 +1496,6 @@ function normalizeQuantityMap(
 
 
   return result;
-}
-
-
-function normalizeQuantity(
-  value,
-  fallback = 1
-) {
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-    return Math.max(
-      Math.floor(
-        Number(
-          fallback
-        ) ||
-        0
-      ),
-      0
-    );
-  }
-
-
-  return Math.max(
-    Math.floor(
-      numeric
-    ),
-    0
-  );
 }
 
 
