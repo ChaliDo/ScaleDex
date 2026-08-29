@@ -10,6 +10,8 @@
 <p align="center">
   <a href="https://scaledex-production.web.app">🌐 Live App</a>
   &nbsp;•&nbsp;
+  <a href="https://github.com/ChaliDo/ScaleDex/releases/tag/v1.0.0">🏷️ v1.0.0</a>
+  &nbsp;•&nbsp;
   <a href="#-english">🇬🇧 English</a>
   &nbsp;•&nbsp;
   <a href="#-türkçe">🇹🇷 Türkçe</a>
@@ -25,34 +27,95 @@
 
 **ScaleDex** is a free, independent, fan-made collection tracker designed specifically for collectors of the **Pokémon Scale World** figure series.
 
-The goal is simple: provide one place where collectors can browse the Pokémon Scale World catalogue, keep track of the figures they own, see what they are missing, monitor their progress across regions and sets, and view their collection even when an internet connection is unavailable.
+The goal is simple: provide one place where collectors can browse the Pokémon Scale World catalogue, track the figures, sets and packages they own, see what they are missing, monitor progress across regions and sets, connect with other collectors, and keep useful parts of their collection available even when an internet connection is unavailable.
 
 ScaleDex is designed by a collector, for collectors.
 
 **🌐 Live application:**  
 https://scaledex-production.web.app
 
+**🏷️ Latest release:**  
+https://github.com/ChaliDo/ScaleDex/releases/tag/v1.0.0
+
 ---
 
 ## ✨ Features
 
-- 📦 Browse Pokémon Scale World sets
-- 🔎 Search the figure catalogue
-- ✅ Mark individual figures as owned
-- 🧩 Track complete and incomplete sets
-- 📊 View collection statistics and progress
-- 🌍 Browse releases by Pokémon region
-- 🖼️ Figure, set, and package images
-- 📦 Support for package variants
-- 👥 Add friends and view their collections
-- 📴 Offline access to your last synchronized collection
-- 📴 Offline access to previously synchronized friends' collections
-- 🔄 Last synchronization information
-- 📲 Installable as a Progressive Web App (PWA)
-- 📱 Designed for phones, tablets, and desktop computers
-- 🌙 Light and dark themes
-- 🇬🇧 English and 🇹🇷 Turkish language support
-- ☁️ Firebase Authentication and Cloud Firestore
+### 📦 Catalogue & Collection Tracking
+
+- Browse the Pokémon Scale World figure and set catalogue
+- Browse releases by Pokémon region
+- Search the figure catalogue
+- View figure, set, package and box images
+- View set contents and package variants
+- Track individual figures, complete sets and physical packages
+- Mark figures, sets and packages as owned
+- Track multiple copies with **x0 / x1 / x2 quantity controls**
+- Automatically account for quantities inherited from owned sets and packages
+- Keep collection completion based on unique catalogue items, so duplicate copies do not inflate progress
+- Track complete and incomplete sets
+- Search and filter your collection by ownership status and item type
+- View overall collection statistics and completion progress
+- View progress by Pokémon region
+- View progress by individual set
+- Support announced and upcoming products without allowing unreleased items to be incorrectly marked as owned
+
+### 🪪 Trainer Profile & Friends
+
+- Unique **Trainer Code** for each collector
+- Find collectors by Trainer Code
+- Send, accept and decline friend requests
+- Remove friends
+- View friends' Trainer Cards
+- View accepted friends' collections
+- Customize your display name
+- Select a favorite Pokémon
+- Choose between multiple Trainer Card themes
+- Use your Google profile image as your avatar
+- Use the Scale World figure image of your favorite Pokémon as your avatar when available
+- Copy your Trainer Code for easy sharing
+
+### 💬 Real-Time Friend Messaging
+
+- Real-time one-to-one text messaging between accepted friends
+- Unread message counters
+- Conversation history
+- Up to 1000 characters per message
+- Direct access to a friend's collection from the chat screen
+- Mobile-friendly chat interface
+- Messages cannot be edited or deleted in the first messaging version
+- Messaging is blocked when users are no longer friends
+- Firestore Security Rules restrict conversations to their participants and prevent sender impersonation
+
+### 📴 Offline & PWA
+
+- Offline access to the latest synchronized copy of your own collection
+- Offline access to previously synchronized friends' collections
+- Last synchronization information for cached collection data
+- Catalogue images precached for reliable offline viewing
+- Installable as a **Progressive Web App (PWA)**
+- Works on supported phones, tablets and desktop computers
+
+### 🎨 Interface & Languages
+
+- Responsive phone, tablet and desktop layouts
+- Desktop and mobile navigation
+- Light theme
+- Dark theme
+- 🇬🇧 English interface
+- 🇹🇷 Turkish interface
+
+### ☁️ Cloud, Security & Quality
+
+- Firebase Authentication
+- Cloud Firestore synchronization
+- Secure per-user collection storage
+- Protected friend relationships and friend collection access
+- Protected private conversations
+- Firebase Hosting
+- Route-based code splitting and lazy-loaded pages for a lighter initial application load
+- GitHub Actions continuous integration
+- Automatic `npm run lint` and `npm run build` checks on pushes to `main`
 
 ---
 
@@ -67,6 +130,8 @@ This allows you to view your collection while offline.
 Previously viewed and synchronized friends' collections can also be stored locally, allowing you to check their last synchronized collection while offline.
 
 When viewing cached data, ScaleDex displays synchronization information so that you can tell when the locally stored collection was last updated.
+
+ScaleDex also precaches catalogue imagery so that previously available visual catalogue content remains useful offline. The project deliberately prioritizes reliable offline imagery over minimizing the PWA cache size.
 
 ### How it works
 
@@ -85,7 +150,7 @@ When viewing cached data, ScaleDex displays synchronization information so that 
 
 ScaleDex is a **Progressive Web App (PWA)**.
 
-It can be used directly in a browser or installed on supported phones, tablets, and computers for a more app-like experience.
+It can be used directly in a browser or installed on supported phones, tablets and computers for a more app-like experience.
 
 ### Android
 
@@ -118,7 +183,7 @@ https://scaledex-production.web.app
 
 ScaleDex is designed to grow alongside the **Pokémon Scale World** series.
 
-As new figures, sets, packages, and product variations are officially announced, they can be added to the ScaleDex catalogue once sufficiently reliable product information and images become available.
+As new figures, sets, packages and product variations are officially announced, they can be added to the ScaleDex catalogue once sufficiently reliable product information and images become available.
 
 This means ScaleDex is intended to remain a living catalogue rather than a finished, static database.
 
@@ -154,7 +219,7 @@ The catalogue will continue to expand as additional Pokémon Scale World product
 
 ScaleDex is completely **free to use**.
 
-There is no paid membership required to track your collection, browse the catalogue, or use the core collection features.
+There is no paid membership, premium tier or subscription required to track your collection, browse the catalogue, use offline access, add friends or use messaging.
 
 ScaleDex was created as a personal fan project and as a useful tool for fellow Pokémon Scale World collectors.
 
@@ -173,7 +238,7 @@ If ScaleDex is useful to you, feel free to visit the channel:
 **▶️ YouTube:**  
 https://www.youtube.com/c/chalido
 
-Subscriptions, likes, comments, feedback, and discussions are always appreciated and help support both the channel and projects like ScaleDex.
+Subscriptions, likes, comments, feedback and discussions are always appreciated and help support both the channel and projects like ScaleDex.
 
 ---
 
@@ -181,11 +246,13 @@ Subscriptions, likes, comments, feedback, and discussions are always appreciated
 
 - React
 - Vite
-- Firebase Authentication
-- Cloud Firestore
 - JavaScript
 - CSS
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Hosting
 - Progressive Web App (PWA) technologies
+- GitHub Actions
 
 ---
 
@@ -215,11 +282,33 @@ Start the development server:
 npm run dev
 ```
 
+Run lint checks:
+
+```bash
+npm run lint
+```
+
 Create a production build:
 
 ```bash
 npm run build
 ```
+
+---
+
+## 🛡️ Continuous Integration
+
+ScaleDex uses **GitHub Actions** to automatically validate changes pushed to the `main` branch.
+
+The CI workflow runs:
+
+```bash
+npm ci
+npm run lint
+npm run build
+```
+
+This provides an additional safety check before future updates are considered complete.
 
 ---
 
@@ -241,9 +330,9 @@ The information collected there was a very helpful reference while researching a
 **Reference:**  
 https://en.namu.wiki/w/%ED%8F%AC%EC%BC%93%EB%AA%AC%20%EC%8A%A4%EC%BC%80%EC%9D%BC%20%EC%9B%94%EB%93%9C
 
-ScaleDex is also made possible by the wider Pokémon Scale World collector community, whose shared knowledge helps document releases, package variations, figures, and other product details.
+ScaleDex is also made possible by the wider Pokémon Scale World collector community, whose shared knowledge helps document releases, package variations, figures and other product details.
 
-Thank you to everyone who shares information, photographs, corrections, and knowledge about the series.
+Thank you to everyone who shares information, photographs, corrections and knowledge about the series.
 
 ---
 
@@ -266,9 +355,9 @@ https://github.com/ChaliDo/ScaleDex
 
 ScaleDex is not affiliated with, endorsed by, sponsored by, or officially associated with **The Pokémon Company, Nintendo, Game Freak, Creatures Inc., Bandai, or Bandai Spirits**.
 
-Pokémon, Pokémon character names, Pokémon Scale World, related trademarks, product names, and imagery belong to their respective owners.
+Pokémon, Pokémon character names, Pokémon Scale World, related trademarks, product names and imagery belong to their respective owners.
 
-ScaleDex does not claim ownership of Pokémon, Pokémon Scale World, or any related intellectual property.
+ScaleDex does not claim ownership of Pokémon, Pokémon Scale World or any related intellectual property.
 
 This project is intended solely as a free collection-management and catalogue tool for fans and collectors.
 
@@ -280,34 +369,97 @@ This project is intended solely as a free collection-management and catalogue to
 
 **ScaleDex**, özellikle **Pokémon Scale World** figür serisi koleksiyoncuları için geliştirilmiş, ücretsiz, bağımsız ve hayran yapımı bir koleksiyon takip uygulamasıdır.
 
-Amaç basit: Pokémon Scale World kataloğunu tek bir yerde görüntüleyebilmek, sahip olduğunuz figürleri işaretlemek, koleksiyonunuzda eksik olanları görmek, bölgeler ile setlerdeki ilerlemenizi takip etmek ve internet bağlantınız olmadığında bile koleksiyonunuza ulaşabilmek.
+Amaç basit: Pokémon Scale World kataloğunu tek bir yerde görüntülemek, sahip olduğunuz figür, set ve paketleri takip etmek, eksikleri görmek, bölge ve set bazındaki ilerlemeyi izlemek, diğer koleksiyoncularla bağlantı kurmak ve internet bağlantısı olmadığında bile koleksiyonun önemli bölümlerine ulaşabilmek.
 
 ScaleDex bir koleksiyoncudan, diğer koleksiyoncular için geliştirilmiştir.
 
 **🌐 Canlı uygulama:**  
 https://scaledex-production.web.app
 
+**🏷️ Son sürüm:**  
+https://github.com/ChaliDo/ScaleDex/releases/tag/v1.0.0
+
 ---
 
 ## ✨ Özellikler
 
-- 📦 Pokémon Scale World setlerini görüntüleme
-- 🔎 Figür kataloğunda arama
-- ✅ Sahip olunan figürleri işaretleme
-- 🧩 Tamamlanan ve eksik setleri takip etme
-- 📊 Koleksiyon istatistiklerini ve ilerlemeyi görüntüleme
-- 🌍 Pokémon bölgelerine göre ürünleri görüntüleme
-- 🖼️ Figür, set ve paket görselleri
-- 📦 Fiziksel paket varyantları desteği
-- 👥 Arkadaş ekleme ve arkadaş koleksiyonlarını görüntüleme
-- 📴 Kendi koleksiyonunun son senkronize edilmiş haline çevrimdışı erişim
-- 📴 Daha önce senkronize edilmiş arkadaş koleksiyonlarına çevrimdışı erişim
-- 🔄 Son senkronizasyon bilgisini görüntüleme
-- 📲 Progressive Web App (PWA) olarak kurulabilme
-- 📱 Telefon, tablet ve bilgisayar desteği
-- 🌙 Açık ve koyu tema
-- 🇬🇧 İngilizce ve 🇹🇷 Türkçe dil desteği
-- ☁️ Firebase Authentication ve Cloud Firestore
+### 📦 Katalog & Koleksiyon Takibi
+
+- Pokémon Scale World figür ve set kataloğunu görüntüleme
+- Pokémon bölgelerine göre ürünleri görüntüleme
+- Figür kataloğunda arama
+- Figür, set, paket ve kutu görselleri
+- Set içerikleri ve fiziksel paket varyantları
+- Figür, set ve paket sahipliğini ayrı ayrı takip etme
+- Figür, set ve paketlerde **x0 / x1 / x2 adet takibi**
+- Sahip olunan set ve paketlerin içerdiği figürlerde adet bilgisini otomatik hesaba katma
+- Aynı üründen birden fazla kopyanın koleksiyon tamamlama yüzdesini yapay olarak artırmaması
+- Tamamlanan ve eksik setleri takip etme
+- Koleksiyonda arama yapma
+- Sahiplik durumu ve ürün türüne göre filtreleme
+- Genel koleksiyon istatistikleri ve tamamlanma oranı
+- Bölge bazında ilerleme
+- Set bazında ilerleme
+- Duyurulmuş ve yaklaşan ürünleri katalogda gösterme
+- Henüz satışa çıkmamış ürünlerin yanlışlıkla sahip olunan ürün olarak işaretlenmesini engelleme
+
+### 🪪 Trainer Profili & Arkadaşlar
+
+- Her koleksiyoncu için benzersiz **Trainer Code**
+- Trainer Code ile koleksiyoncu arama
+- Arkadaşlık isteği gönderme
+- Gelen arkadaşlık isteklerini kabul etme veya reddetme
+- Arkadaş silme
+- Arkadaşların Trainer Card'larını görüntüleme
+- Kabul edilmiş arkadaşların koleksiyonlarını görüntüleme
+- Görünen isim özelleştirme
+- Favori Pokémon seçme
+- Birden fazla Trainer Card teması
+- Google profil fotoğrafını avatar olarak kullanma
+- Mevcut olduğunda favori Pokémon'un Scale World figür görselini avatar olarak kullanma
+- Trainer Code'u kolay paylaşım için kopyalama
+
+### 💬 Gerçek Zamanlı Arkadaş Mesajlaşması
+
+- Kabul edilmiş arkadaşlar arasında gerçek zamanlı birebir metin mesajlaşması
+- Okunmamış mesaj sayaçları
+- Konuşma geçmişi
+- Mesaj başına en fazla 1000 karakter
+- Sohbet ekranından arkadaş koleksiyonuna doğrudan geçiş
+- Mobil uyumlu sohbet arayüzü
+- İlk mesajlaşma sürümünde mesaj düzenleme ve silme kapalıdır
+- Arkadaşlık sona erdiğinde yeni mesaj gönderimi engellenir
+- Firestore Security Rules yalnızca konuşmanın katılımcılarına erişim verir ve başka bir kullanıcı adına mesaj göndermeyi engeller
+
+### 📴 Çevrimdışı Kullanım & PWA
+
+- Kendi koleksiyonunun son senkronize edilmiş haline çevrimdışı erişim
+- Daha önce senkronize edilmiş arkadaş koleksiyonlarına çevrimdışı erişim
+- Önbellekteki koleksiyonlar için son senkronizasyon bilgisi
+- Katalog görsellerinin güvenilir çevrimdışı kullanım için önbelleğe alınması
+- **Progressive Web App (PWA)** olarak kurulabilme
+- Desteklenen telefon, tablet ve bilgisayarlarda uygulama benzeri kullanım
+
+### 🎨 Arayüz & Dil
+
+- Telefon, tablet ve masaüstü uyumlu responsive tasarım
+- Masaüstü ve mobil navigasyon
+- Açık tema
+- Koyu tema
+- 🇬🇧 İngilizce arayüz
+- 🇹🇷 Türkçe arayüz
+
+### ☁️ Bulut, Güvenlik & Kalite
+
+- Firebase Authentication
+- Cloud Firestore senkronizasyonu
+- Kullanıcıya özel güvenli koleksiyon verileri
+- Korunan arkadaşlık ilişkileri ve arkadaş koleksiyonları
+- Korunan özel konuşmalar
+- Firebase Hosting
+- Daha hafif başlangıç yükü için route-based code splitting ve lazy-loaded sayfalar
+- GitHub Actions sürekli entegrasyon
+- `main` branch'ine yapılan push'larda otomatik `npm run lint` ve `npm run build` kontrolleri
 
 ---
 
@@ -322,6 +474,8 @@ Bu sayede internet bağlantınız olmadığında kendi koleksiyonunuzu görünt�
 Daha önce görüntülenmiş ve senkronize edilmiş arkadaş koleksiyonları da cihazda saklanabilir. Böylece internet bağlantısı olmadığında arkadaşınızın koleksiyonunun son senkronize edilmiş halini görüntüleyebilirsiniz.
 
 ScaleDex, yerel olarak saklanan verileri görüntülerken son senkronizasyon bilgisini de göstererek gördüğünüz koleksiyonun ne zaman güncellendiğini anlamanızı sağlar.
+
+Katalog görselleri de güvenilir çevrimdışı görüntüleme için önbelleğe alınır. ScaleDex, PWA önbelleğini mümkün olduğunca küçültmek yerine çevrimdışıyken görsellerin kullanılabilir kalmasını önceliklendirir.
 
 ### Nasıl çalışır?
 
@@ -409,7 +563,7 @@ Yeni Pokémon Scale World ürünleri duyuruldukça ve yayınlandıkça katalog g
 
 ScaleDex tamamen **ücretsizdir**.
 
-Koleksiyonunuzu takip etmek, kataloğu görüntülemek veya temel koleksiyon özelliklerini kullanmak için ücretli bir üyelik gerekmez.
+Koleksiyonunuzu takip etmek, kataloğu görüntülemek, çevrimdışı erişimi kullanmak, arkadaş eklemek veya mesajlaşmak için ücretli üyelik, premium paket ya da abonelik gerekmez.
 
 ScaleDex kişisel bir fan projesi ve Pokémon Scale World koleksiyoncuları için faydalı bir araç olması amacıyla geliştirilmiştir.
 
@@ -436,11 +590,13 @@ Abonelikler, beğeniler, yorumlar, geri bildirimler ve sohbetler her zaman makbu
 
 - React
 - Vite
-- Firebase Authentication
-- Cloud Firestore
 - JavaScript
 - CSS
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Hosting
 - Progressive Web App (PWA) teknolojileri
+- GitHub Actions
 
 ---
 
@@ -470,11 +626,33 @@ Geliştirme sunucusunu başlatın:
 npm run dev
 ```
 
+Lint kontrollerini çalıştırın:
+
+```bash
+npm run lint
+```
+
 Production build oluşturun:
 
 ```bash
 npm run build
 ```
+
+---
+
+## 🛡️ Sürekli Entegrasyon
+
+ScaleDex, `main` branch'ine gönderilen değişiklikleri otomatik doğrulamak için **GitHub Actions** kullanır.
+
+CI workflow şu komutları çalıştırır:
+
+```bash
+npm ci
+npm run lint
+npm run build
+```
+
+Bu yapı gelecekteki güncellemeler tamamlanmadan önce ek bir güvenlik kontrolü sağlar.
 
 ---
 
