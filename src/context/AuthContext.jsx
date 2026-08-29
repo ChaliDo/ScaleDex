@@ -9,7 +9,7 @@ import {
 
 import {
   auth,
-} from "../firebase/firebase";
+} from "../firebase/auth";
 
 import AuthContext from "./AuthContext.js";
 

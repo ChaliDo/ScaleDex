@@ -5,7 +5,7 @@ import {
 
 import {
   db,
-} from "../firebase/firebase";
+} from "../firebase/firestore";
 
 
 export async function getAdminAppStats() {

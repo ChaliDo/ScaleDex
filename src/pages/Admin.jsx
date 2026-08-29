@@ -35,8 +35,9 @@ import {
   getAdminAppStats,
 } from "../services/adminStatsService";
 
-export const ADMIN_UID =
-  "gfWu8OkoaMP7jifEzRrxO8YqcZ22";
+import {
+  ADMIN_UID,
+} from "../config/admin";
 
 function Admin() {
   const {

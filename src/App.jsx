@@ -1,4 +1,9 @@
 import {
+  lazy,
+  Suspense,
+} from "react";
+
+import {
   Navigate,
   Route,
   Routes,
@@ -6,22 +11,87 @@ import {
 
 import AppLayout from "./components/AppLayout";
 
-import Admin, {
+import {
   ADMIN_UID,
-} from "./pages/Admin";
+} from "./config/admin";
 
-import Collection from "./pages/Collection";
-import EditFigures from "./pages/EditFigures";
-import EditSets from "./pages/EditSets";
-import FriendCollection from "./pages/FriendCollection";
-import Friends from "./pages/Friends";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import PackageManager from "./pages/PackageManager";
-import RegionDetails from "./pages/RegionDetails";
-import Regions from "./pages/Regions";
-import SetDetails from "./pages/SetDetails";
-import Settings from "./pages/Settings";
+const Admin =
+  lazy(
+    () =>
+      import("./pages/Admin")
+  );
+
+const Collection =
+  lazy(
+    () =>
+      import("./pages/Collection")
+  );
+
+const EditFigures =
+  lazy(
+    () =>
+      import("./pages/EditFigures")
+  );
+
+const EditSets =
+  lazy(
+    () =>
+      import("./pages/EditSets")
+  );
+
+const FriendCollection =
+  lazy(
+    () =>
+      import("./pages/FriendCollection")
+  );
+
+const Friends =
+  lazy(
+    () =>
+      import("./pages/Friends")
+  );
+
+const Home =
+  lazy(
+    () =>
+      import("./pages/Home")
+  );
+
+const Login =
+  lazy(
+    () =>
+      import("./pages/Login")
+  );
+
+const PackageManager =
+  lazy(
+    () =>
+      import("./pages/PackageManager")
+  );
+
+const RegionDetails =
+  lazy(
+    () =>
+      import("./pages/RegionDetails")
+  );
+
+const Regions =
+  lazy(
+    () =>
+      import("./pages/Regions")
+  );
+
+const SetDetails =
+  lazy(
+    () =>
+      import("./pages/SetDetails")
+  );
+
+const Settings =
+  lazy(
+    () =>
+      import("./pages/Settings")
+  );
 
 import {
   useAuth,
@@ -30,6 +100,34 @@ import {
 import {
   useLanguage,
 } from "./context/LanguageContext";
+
+
+function LoadingScreen({
+  t,
+}) {
+  return (
+    <main className="status-page">
+
+      <section className="status-card">
+
+        <h1>
+          {t(
+            "common.appName"
+          )}
+        </h1>
+
+
+        <p>
+          {t(
+            "common.loading"
+          )}
+        </p>
+
+      </section>
+
+    </main>
+  );
+}
 
 
 function App() {
@@ -47,26 +145,9 @@ function App() {
 
   if (authLoading) {
     return (
-      <main className="status-page">
-
-        <section className="status-card">
-
-          <h1>
-            {t(
-              "common.appName"
-            )}
-          </h1>
-
-
-          <p>
-            {t(
-              "common.loading"
-            )}
-          </p>
-
-        </section>
-
-      </main>
+      <LoadingScreen
+        t={t}
+      />
     );
   }
 
@@ -96,7 +177,17 @@ function App() {
 
 
   if (!user) {
-    return <Login />;
+    return (
+      <Suspense
+        fallback={
+          <LoadingScreen
+            t={t}
+          />
+        }
+      >
+        <Login />
+      </Suspense>
+    );
   }
 
 

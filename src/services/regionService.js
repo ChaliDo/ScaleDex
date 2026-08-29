@@ -12,7 +12,7 @@ import {
 
 import {
   db,
-} from "../firebase/firebase";
+} from "../firebase/firestore";
 
 export const REGION_ERROR_CODES = {
   REGION_ID_REQUIRED:

@@ -15,7 +15,7 @@ import {
 
 import {
   db,
-} from "../firebase/firebase";
+} from "../firebase/firestore";
 
 import {
   getFriendProfileSnapshotByTrainerCode,

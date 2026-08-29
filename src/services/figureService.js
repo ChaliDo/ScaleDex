@@ -13,7 +13,7 @@ import {
 
 import {
   db,
-} from "../firebase/firebase";
+} from "../firebase/firestore";
 
 export const FIGURE_KINDS = {
   POKEMON: "pokemon",

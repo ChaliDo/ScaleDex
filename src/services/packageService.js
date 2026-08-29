@@ -11,7 +11,7 @@ import {
 
 import {
   db,
-} from "../firebase/firebase";
+} from "../firebase/firestore";
 
 
 export const PACKAGE_TYPES = {
