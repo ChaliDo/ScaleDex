@@ -10,8 +10,8 @@ import {
 } from "../services/collectionService";
 
 
-export function useCollection(
-  userUid
+export default function useCollection(
+  userId
 ) {
   const [
     collectionData,
@@ -22,99 +22,107 @@ export function useCollection(
 
 
   const [
-    collectionLoading,
-    setCollectionLoading,
-  ] = useState(true);
+    loading,
+    setLoading,
+  ] = useState(
+    true
+  );
 
 
   const [
-    collectionError,
-    setCollectionError,
-  ] = useState("");
+    error,
+    setError,
+  ] = useState(
+    ""
+  );
 
 
   useEffect(() => {
-    if (!userUid) {
+    if (!userId) {
       setCollectionData(
         createEmptyCollectionResult()
       );
 
-      setCollectionLoading(
+      setLoading(
         false
       );
 
-      setCollectionError(
+      setError(
         ""
       );
 
-      return undefined;
+      return () => {};
     }
 
 
-    setCollectionLoading(
+    setLoading(
       true
     );
 
-    setCollectionError(
+    setError(
       ""
     );
 
 
     const unsubscribe =
       subscribeToCollection(
-        userUid,
+        userId,
 
         (
           nextCollection
         ) => {
-          setCollectionData(
-            nextCollection
-          );
+          setCollectionData({
+            ...createEmptyCollectionResult(),
+            ...nextCollection,
+          });
 
-          setCollectionLoading(
+
+          setLoading(
             false
           );
 
-          /*
-           * Offline snapshot başarıyla geldiyse eski network
-           * hatasını ekranda tutmuyoruz.
-           */
-          setCollectionError(
+
+          setError(
             ""
           );
         },
 
         (
-          error
+          subscriptionError
         ) => {
           console.error(
-            "Collection could not be loaded:",
-            error
+            "Collection hook error:",
+            subscriptionError
           );
 
 
-          setCollectionError(
-            error?.message ||
+          setError(
+            subscriptionError?.message ||
             "Collection could not be loaded."
           );
 
 
-          setCollectionLoading(
+          setLoading(
             false
           );
         }
       );
 
 
-    return unsubscribe;
+    return () => {
+      unsubscribe?.();
+    };
 
   }, [
-    userUid,
+    userId,
   ]);
 
 
   /* =======================================================
-     LEGACY OWNED FIGURE MAP
+     LEGACY OWNED FIGURES MAP
+
+     Eski ekranlar / servisler ownedFigures[figureId] === true
+     bekleyebilir. Bu yapıyı koruyoruz.
   ======================================================= */
 
   const ownedFigures =
@@ -126,7 +134,7 @@ export function useCollection(
 
         (
           collectionData
-            .ownedFigureIds ||
+            ?.ownedFigureIds ||
           []
         ).forEach(
           (
@@ -142,76 +150,110 @@ export function useCollection(
 
         return result;
       },
-
       [
         collectionData
-          .ownedFigureIds,
+          ?.ownedFigureIds,
       ]
     );
 
 
   /* =======================================================
-     OFFLINE STATE
+     QUANTITY MAPS
   ======================================================= */
 
-  const collectionSource =
-    collectionData.source ||
-    "empty";
+  const figureQuantities =
+    useMemo(
+      () => ({
+        ...(
+          collectionData
+            ?.figureQuantities ||
+          {}
+        ),
+      }),
+      [
+        collectionData
+          ?.figureQuantities,
+      ]
+    );
 
 
-  const collectionFromCache =
-    collectionData.fromCache ===
-    true;
+  const setQuantities =
+    useMemo(
+      () => ({
+        ...(
+          collectionData
+            ?.setQuantities ||
+          {}
+        ),
+      }),
+      [
+        collectionData
+          ?.setQuantities,
+      ]
+    );
 
 
-  const collectionLastSyncedAt =
-    collectionData.lastSyncedAt ||
-    null;
-
-
-  const collectionOffline =
-    collectionSource ===
-      "offline-snapshot" ||
-    collectionSource ===
-      "firestore-cache";
+  const packageQuantities =
+    useMemo(
+      () => ({
+        ...(
+          collectionData
+            ?.packageQuantities ||
+          {}
+        ),
+      }),
+      [
+        collectionData
+          ?.packageQuantities,
+      ]
+    );
 
 
   return {
-    collectionData,
-
     ownedSetIds:
       collectionData
-        .ownedSetIds ||
+        ?.ownedSetIds ||
       [],
 
     ownedPackageIds:
       collectionData
-        .ownedPackageIds ||
+        ?.ownedPackageIds ||
       [],
 
     ownedFigureIds:
       collectionData
-        .ownedFigureIds ||
+        ?.ownedFigureIds ||
       [],
 
     ownedFigures,
 
-    collectionLoading,
-    collectionError,
 
-    /*
-     * Yeni offline metadata
-     */
+    figureQuantities,
 
-    collectionSource,
+    setQuantities,
 
-    collectionFromCache,
+    packageQuantities,
 
-    collectionOffline,
 
-    collectionLastSyncedAt,
+    collectionLoading:
+      loading,
+
+    collectionError:
+      error,
+
+    collectionOffline:
+      collectionData
+        ?.fromCache ===
+      true,
+
+    collectionSource:
+      collectionData
+        ?.source ||
+      "empty",
+
+    collectionLastSyncedAt:
+      collectionData
+        ?.lastSyncedAt ||
+      null,
   };
 }
-
-
-export default useCollection;

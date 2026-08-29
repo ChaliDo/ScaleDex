@@ -25,7 +25,13 @@ import useSets from "../hooks/useSets";
 
 import {
   getPackagesBySet,
+  PACKAGE_TYPES,
 } from "../services/packageService";
+
+import {
+  setFigureQuantity,
+} from "../services/collectionService";
+
 
 import {
   calculateCollectionProgress,
@@ -60,6 +66,9 @@ function Collection() {
     ownedPackageIds,
     ownedFigureIds,
     ownedFigures,
+    figureQuantities,
+    setQuantities,
+    packageQuantities,
     collectionLoading,
     collectionError,
     collectionOffline,
@@ -111,6 +120,12 @@ function Collection() {
   /* =======================================================
      FILTER STATE
   ======================================================= */
+
+  const [
+    savingFigureQuantityId,
+    setSavingFigureQuantityId,
+  ] = useState("");
+
 
   const [
     searchQuery,
@@ -343,6 +358,18 @@ function Collection() {
           ownedPackageIds:
             ownedPackageIds ||
             [],
+
+          figureQuantities:
+            figureQuantities ||
+            {},
+
+          setQuantities:
+            setQuantities ||
+            {},
+
+          packageQuantities:
+            packageQuantities ||
+            {},
         }),
       [
         regions,
@@ -377,34 +404,365 @@ function Collection() {
       .sets;
 
 
+  const effectiveFigureQuantities =
+    useMemo(() => {
+      const result =
+        {
+          ...(figureQuantities || {}),
+        };
+
+
+      const figuresBySet =
+        {};
+
+
+      (figures || []).forEach(
+        (figure) => {
+          const setNumber =
+            normalizeSetNumber(
+              figure.setNumber ||
+              getSetNumberFromFigureId(
+                figure.id
+              )
+            );
+
+
+          if (!setNumber) {
+            return;
+          }
+
+
+          if (!figuresBySet[setNumber]) {
+            figuresBySet[setNumber] =
+              [];
+          }
+
+
+          figuresBySet[setNumber].push(
+            normalizeFigureId(
+              figure.id
+            )
+          );
+        }
+      );
+
+
+      Object.entries(
+        setQuantities || {}
+      ).forEach(
+        ([
+          rawSetNumber,
+          rawQuantity,
+        ]) => {
+          const setNumber =
+            normalizeSetNumber(
+              rawSetNumber
+            );
+
+          const quantity =
+            Number(
+              rawQuantity || 0
+            );
+
+
+          if (
+            !setNumber ||
+            quantity <= 0
+          ) {
+            return;
+          }
+
+
+          (
+            figuresBySet[
+              setNumber
+            ] || []
+          ).forEach(
+            (figureId) => {
+              result[
+                figureId
+              ] =
+                Number(
+                  result[
+                    figureId
+                  ] || 0
+                ) +
+                quantity;
+            }
+          );
+        }
+      );
+
+
+      Object.entries(
+        packagesBySet || {}
+      ).forEach(
+        ([
+          rawSetNumber,
+          setPackages,
+        ]) => {
+          const setNumber =
+            normalizeSetNumber(
+              rawSetNumber
+            );
+
+
+          (
+            Array.isArray(
+              setPackages
+            )
+              ? setPackages
+              : []
+          ).forEach(
+            (packageData) => {
+              const packageNumber =
+                normalizeCollectionPackageNumber(
+                  packageData.packageNumber ||
+                  packageData.id
+                );
+
+
+              if (
+                !setNumber ||
+                !packageNumber
+              ) {
+                return;
+              }
+
+
+              if (
+                packageData.packageType ===
+                PACKAGE_TYPES.VARIANT
+              ) {
+                (
+                  Array.isArray(
+                    packageData.variants
+                  )
+                    ? packageData.variants
+                    : []
+                ).forEach(
+                  (variant) => {
+                    const variantId =
+                      String(
+                        variant.id || ""
+                      )
+                        .trim()
+                        .toUpperCase();
+
+
+                    const ownershipId =
+                      createCollectionVariantPackageOwnershipId(
+                        setNumber,
+                        packageNumber,
+                        variantId
+                      );
+
+
+                    const quantity =
+                      Number(
+                        packageQuantities?.[
+                          ownershipId
+                        ] || 0
+                      );
+
+
+                    if (
+                      quantity <= 0
+                    ) {
+                      return;
+                    }
+
+
+                    (
+                      Array.isArray(
+                        variant.figureIds
+                      )
+                        ? variant.figureIds
+                        : []
+                    ).forEach(
+                      (figureId) => {
+                        const normalizedFigureId =
+                          normalizeFigureId(
+                            figureId
+                          );
+
+
+                        result[
+                          normalizedFigureId
+                        ] =
+                          Number(
+                            result[
+                              normalizedFigureId
+                            ] || 0
+                          ) +
+                          quantity;
+                      }
+                    );
+                  }
+                );
+
+
+                return;
+              }
+
+
+              const ownershipId =
+                createCollectionFixedPackageOwnershipId(
+                  setNumber,
+                  packageNumber
+                );
+
+
+              const quantity =
+                Number(
+                  packageQuantities?.[
+                    ownershipId
+                  ] || 0
+                );
+
+
+              if (
+                quantity <= 0
+              ) {
+                return;
+              }
+
+
+              (
+                Array.isArray(
+                  packageData.figureIds
+                )
+                  ? packageData.figureIds
+                  : []
+              ).forEach(
+                (figureId) => {
+                  const normalizedFigureId =
+                    normalizeFigureId(
+                      figureId
+                    );
+
+
+                  result[
+                    normalizedFigureId
+                  ] =
+                    Number(
+                      result[
+                        normalizedFigureId
+                      ] || 0
+                    ) +
+                    quantity;
+                }
+              );
+            }
+          );
+        }
+      );
+
+
+      return result;
+    }, [
+      figures,
+      packagesBySet,
+      figureQuantities,
+      setQuantities,
+      packageQuantities,
+    ]);
+
+
   /* =======================================================
      FILTER CATALOGUE
   ======================================================= */
 
   const filterItems =
     useMemo(
-      () =>
-        createCollectionFilterItems({
-          setProgressDetails,
+      () => {
+        const baseItems =
+          createCollectionFilterItems({
+            setProgressDetails,
 
-          packagesBySet,
+            packagesBySet,
 
-          figures:
-            figures ||
-            [],
+            figures:
+              figures ||
+              [],
 
-          effectiveOwnedFigureIds,
+            effectiveOwnedFigureIds,
 
-          ownedPackageIds:
-            ownedPackageIds ||
-            [],
-        }),
+            ownedPackageIds:
+              ownedPackageIds ||
+              [],
+          });
+
+
+        return baseItems.map(
+          (item) => {
+            let quantity =
+              0;
+
+
+            if (
+              item.type ===
+              COLLECTION_FILTER_TYPE.SET
+            ) {
+              quantity =
+                Number(
+                  setQuantities?.[
+                    normalizeSetNumber(
+                      item.setNumber ||
+                      item.id
+                    )
+                  ] ||
+                  0
+                );
+            } else if (
+              item.type ===
+              COLLECTION_FILTER_TYPE.PACKAGE
+            ) {
+              quantity =
+                Number(
+                  packageQuantities?.[
+                    String(
+                      item.id ||
+                      ""
+                    )
+                      .trim()
+                      .toUpperCase()
+                  ] ||
+                  0
+                );
+            } else if (
+              item.type ===
+              COLLECTION_FILTER_TYPE.FIGURE
+            ) {
+              quantity =
+                Number(
+                  effectiveFigureQuantities?.[
+                    normalizeFigureId(
+                      item.id
+                    )
+                  ] ||
+                  0
+                );
+            }
+
+
+            return {
+              ...item,
+
+              quantity,
+            };
+          }
+        );
+      },
       [
         setProgressDetails,
         packagesBySet,
         figures,
         effectiveOwnedFigureIds,
         ownedPackageIds,
+        effectiveFigureQuantities,
+        setQuantities,
+        packageQuantities,
       ]
     );
 
@@ -444,6 +802,79 @@ function Collection() {
         ),
       [
         filterItems,
+      ]
+    );
+
+
+  const duplicateCount =
+    useMemo(
+      () =>
+        filterItems.filter(
+          (item) =>
+            Number(
+              item.quantity ||
+              0
+            ) > 1
+        ).length,
+      [
+        filterItems,
+      ]
+    );
+
+
+  const displayedFilteredItems =
+    useMemo(
+      () => {
+        if (
+          statusFilter !==
+          "duplicates"
+        ) {
+          return filteredItems;
+        }
+
+        return sortCollectionFilterItems(
+          filterItems.filter(
+            (item) => {
+              const matchesType =
+                typeFilter ===
+                  COLLECTION_FILTER_TYPE.ALL ||
+                item.type ===
+                  typeFilter;
+
+              const normalizedQuery =
+                searchQuery
+                  .trim()
+                  .toLocaleLowerCase();
+
+              const matchesQuery =
+                !normalizedQuery ||
+                String(
+                  item.searchText ||
+                  ""
+                )
+                  .toLocaleLowerCase()
+                  .includes(
+                    normalizedQuery
+                  );
+
+              return (
+                matchesType &&
+                matchesQuery &&
+                Number(
+                  item.quantity ||
+                  0
+                ) > 1
+              );
+            }
+          )
+        );
+      },
+      [
+        filteredItems,
+        filterItems,
+        searchQuery,
+        statusFilter,
+        typeFilter,
       ]
     );
 
@@ -566,6 +997,71 @@ function Collection() {
         directOwnedFigureIdSet,
       ]
     );
+
+
+  async function handleDirectFigureQuantityChange(
+    figure,
+    nextQuantity
+  ) {
+    if (
+      !user?.uid ||
+      !figure?.id ||
+      savingFigureQuantityId
+    ) {
+      return;
+    }
+
+
+    const normalizedFigureId =
+      normalizeFigureId(
+        figure.id
+      );
+
+
+    if (!normalizedFigureId) {
+      return;
+    }
+
+
+    setSavingFigureQuantityId(
+      normalizedFigureId
+    );
+
+
+    try {
+      await setFigureQuantity({
+        userId:
+          user.uid,
+
+        figureId:
+          normalizedFigureId,
+
+        quantity:
+          Math.max(
+            0,
+            nextQuantity
+          ),
+      });
+    } catch (
+      saveError
+    ) {
+      console.error(
+        "Figure quantity could not be saved:",
+        saveError
+      );
+
+
+      window.alert(
+        isTurkish
+          ? "Figür adedi kaydedilemedi."
+          : "Figure quantity could not be saved."
+      );
+    } finally {
+      setSavingFigureQuantityId(
+        ""
+      );
+    }
+  }
 
 
   /* =======================================================
@@ -921,6 +1417,24 @@ function Collection() {
             <FilterButton
               active={
                 statusFilter ===
+                "duplicates"
+              }
+              onClick={
+                () =>
+                  setStatusFilter(
+                    "duplicates"
+                  )
+              }
+            >
+              {isTurkish
+                ? `Fazla (${duplicateCount})`
+                : `Duplicates (${duplicateCount})`}
+            </FilterButton>
+
+
+            <FilterButton
+              active={
+                statusFilter ===
                 COLLECTION_FILTER_STATUS.MISSING
               }
               onClick={
@@ -1031,8 +1545,8 @@ function Collection() {
 
           <strong>
             {isTurkish
-              ? `${filteredItems.length} sonuç`
-              : `${filteredItems.length} results`}
+              ? `${displayedFilteredItems.length} sonuç`
+              : `${displayedFilteredItems.length} results`}
           </strong>
 
 
@@ -1055,7 +1569,7 @@ function Collection() {
         </div>
 
 
-        {filteredItems.length ===
+        {displayedFilteredItems.length ===
         0 ? (
 
           <div className="catalogue-status-card">
@@ -1070,7 +1584,7 @@ function Collection() {
 
           <div className="collection-filter-results">
 
-            {filteredItems.map(
+            {displayedFilteredItems.map(
               (
                 item
               ) => (
@@ -1296,6 +1810,17 @@ function Collection() {
                     <h3>
                       {set.englishName}
                     </h3>
+
+
+                    {Number(
+                      setQuantities?.[
+                        setNumber
+                      ] || 0
+                    ) > 1 && (
+                      <strong className="collection-quantity-badge">
+                        ×{setQuantities[setNumber]}
+                      </strong>
+                    )}
 
 
                     <small>
@@ -1548,64 +2073,114 @@ function Collection() {
             {directOwnedFigures.map(
               (
                 figure
-              ) => (
-
-                <Link
-                  key={
+              ) => {
+                const normalizedFigureId =
+                  normalizeFigureId(
                     figure.id
-                  }
-                  to={
-                    `/sets/${normalizeSetNumber(
-                      figure.setNumber ||
-                      getSetNumberFromFigureId(
-                        figure.id
-                      )
-                    )}`
-                  }
-                  className="collection-figure-card"
-                >
-
-                  <div className="collection-figure-image">
-
-                    {figure.imagePath ? (
-
-                      <img
-                        src={
-                          figure.imagePath
-                        }
-                        alt={
-                          figure.englishName
-                        }
-                        style={{
-                          transform:
-                            getImageTransform(
-                              figure
-                            ),
-                        }}
-                      />
-
-                    ) : null}
-
-                  </div>
+                  );
 
 
-                  <span className="collection-figure-id">
-                    {figure.id}
-                  </span>
+                const quantity =
+                  Number(
+                    figureQuantities?.[
+                      normalizedFigureId
+                    ] || 1
+                  );
 
 
-                  <h3>
-                    {figure.englishName}
-                  </h3>
+                const saving =
+                  savingFigureQuantityId ===
+                  normalizedFigureId;
 
 
-                  <p>
-                    {figure.japaneseProductName}
-                  </p>
+                return (
+                  <article
+                    key={
+                      figure.id
+                    }
+                    className="collection-figure-card"
+                  >
 
-                </Link>
+                    <Link
+                      to={
+                        `/sets/${normalizeSetNumber(
+                          figure.setNumber ||
+                          getSetNumberFromFigureId(
+                            figure.id
+                          )
+                        )}`
+                      }
+                      className="collection-figure-card-link"
+                    >
 
-              )
+                      <div className="collection-figure-image">
+
+                        {figure.imagePath ? (
+
+                          <img
+                            src={
+                              figure.imagePath
+                            }
+                            alt={
+                              figure.englishName
+                            }
+                            style={{
+                              transform:
+                                getImageTransform(
+                                  figure
+                                ),
+                            }}
+                          />
+
+                        ) : null}
+
+                      </div>
+
+
+                      <span className="collection-figure-id">
+                        {figure.id}
+                      </span>
+
+
+                      <h3>
+                        {figure.englishName}
+                      </h3>
+
+
+                      <p>
+                        {figure.japaneseProductName}
+                      </p>
+
+                    </Link>
+
+
+                    <QuantityControl
+                      quantity={
+                        quantity
+                      }
+                      saving={
+                        saving
+                      }
+                      isTurkish={
+                        isTurkish
+                      }
+                      onDecrease={() =>
+                        handleDirectFigureQuantityChange(
+                          figure,
+                          quantity - 1
+                        )
+                      }
+                      onIncrease={() =>
+                        handleDirectFigureQuantityChange(
+                          figure,
+                          quantity + 1
+                        )
+                      }
+                    />
+
+                  </article>
+                );
+              }
             )}
 
           </div>
@@ -1615,6 +2190,153 @@ function Collection() {
       </section>
 
     </section>
+  );
+}
+
+
+function createCollectionFixedPackageOwnershipId(
+  setNumber,
+  packageNumber
+) {
+  const normalizedSetNumber =
+    normalizeSetNumber(
+      setNumber
+    );
+
+  const normalizedPackageNumber =
+    normalizeCollectionPackageNumber(
+      packageNumber
+    );
+
+
+  if (
+    !normalizedSetNumber ||
+    !normalizedPackageNumber
+  ) {
+    return "";
+  }
+
+
+  return `${normalizedSetNumber}-${normalizedPackageNumber}`;
+}
+
+
+function createCollectionVariantPackageOwnershipId(
+  setNumber,
+  packageNumber,
+  variantId
+) {
+  const baseId =
+    createCollectionFixedPackageOwnershipId(
+      setNumber,
+      packageNumber
+    );
+
+  const normalizedVariantId =
+    String(
+      variantId || ""
+    )
+      .trim()
+      .toUpperCase();
+
+
+  if (
+    !baseId ||
+    !normalizedVariantId
+  ) {
+    return "";
+  }
+
+
+  return `${baseId}-${normalizedVariantId}`;
+}
+
+
+function normalizeCollectionPackageNumber(
+  value
+) {
+  const digits =
+    String(
+      value || ""
+    ).replace(
+      /\D/g,
+      ""
+    );
+
+
+  if (!digits) {
+    return "";
+  }
+
+
+  return digits.padStart(
+    2,
+    "0"
+  );
+}
+
+
+function QuantityControl({
+  quantity,
+  saving,
+  isTurkish,
+  onDecrease,
+  onIncrease,
+}) {
+  return (
+    <div
+      className="collection-quantity-control"
+      aria-label={
+        isTurkish
+          ? "Koleksiyon adedi"
+          : "Collection quantity"
+      }
+    >
+
+      <button
+        type="button"
+        className="collection-quantity-button"
+        onClick={
+          onDecrease
+        }
+        disabled={
+          saving ||
+          quantity <= 0
+        }
+        aria-label={
+          isTurkish
+            ? "Adedi azalt"
+            : "Decrease quantity"
+        }
+      >
+        −
+      </button>
+
+
+      <span className="collection-quantity-value">
+        ×{quantity}
+      </span>
+
+
+      <button
+        type="button"
+        className="collection-quantity-button"
+        onClick={
+          onIncrease
+        }
+        disabled={
+          saving
+        }
+        aria-label={
+          isTurkish
+            ? "Adedi artır"
+            : "Increase quantity"
+        }
+      >
+        +
+      </button>
+
+    </div>
   );
 }
 
@@ -1787,13 +2509,24 @@ function CollectionFilterResult({
       </div>
 
 
-      <strong
-        className={
-          statusClass
-        }
-      >
-        {statusLabel}
-      </strong>
+      <div className="collection-filter-result-status-area">
+        {Number(
+          item.quantity ||
+          0
+        ) > 1 && (
+          <span className="collection-quantity-badge">
+            ×{item.quantity}
+          </span>
+        )}
+
+        <strong
+          className={
+            statusClass
+          }
+        >
+          {statusLabel}
+        </strong>
+      </div>
 
     </Link>
   );

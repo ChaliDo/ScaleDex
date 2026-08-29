@@ -18,9 +18,14 @@ import {
 
 
 export const COLLECTION_ITEM_TYPES = {
-  SET: "set",
-  PACKAGE: "package",
-  FIGURE: "figure",
+  SET:
+    "set",
+
+  PACKAGE:
+    "package",
+
+  FIGURE:
+    "figure",
 };
 
 
@@ -52,10 +57,6 @@ export function subscribeToCollection(
     true;
 
 
-  /*
-   * Firestore cevap vermeden önce cihazdaki son ScaleDex
-   * snapshot'ını göster.
-   */
   loadOfflineCollection(
     uid,
     onChange
@@ -104,13 +105,6 @@ export function subscribeToCollection(
           Date.now();
 
 
-        /*
-         * Sadece server kaynaklı snapshot geldiğinde
-         * "son senkronizasyon" zamanını yeniliyoruz.
-         *
-         * Cache snapshot geldiyse mevcut savedAt bilgisini
-         * korumaya çalışıyoruz.
-         */
         if (!fromCache) {
           try {
             const savedRecord =
@@ -146,7 +140,7 @@ export function subscribeToCollection(
               Date.now();
 
           } catch {
-            // Firestore cache verisi yine de kullanılabilir.
+            // Firestore cache verisi kullanılabilir.
           }
         }
 
@@ -180,10 +174,6 @@ export function subscribeToCollection(
         );
 
 
-        /*
-         * Firestore subscription hata verirse son ScaleDex
-         * snapshot'ına geri düş.
-         */
         try {
           const offlineRecord =
             await getCollectionSnapshot(
@@ -313,6 +303,12 @@ function parseCollectionSnapshot(
 
       /* ===================================================
          CURRENT FORMAT
+
+         {
+           itemType: "figure",
+           itemId: "046-05",
+           quantity: 3
+         }
       =================================================== */
 
       if (
@@ -326,15 +322,24 @@ function parseCollectionSnapshot(
 
 
         const id =
-          normalizeId(
+          normalizeItemId(
+            type,
             data.itemId
+          );
+
+
+        const quantity =
+          normalizeQuantity(
+            data.quantity,
+            1
           );
 
 
         pushItem(
           result,
           type,
-          id
+          id,
+          quantity
         );
 
 
@@ -344,57 +349,56 @@ function parseCollectionSnapshot(
 
       /* ===================================================
          LEGACY FORMATS
+
+         Eski kayıtlarda quantity olmadığı için her item 1
+         kabul edilir.
       =================================================== */
 
       if (
         data.figureId
       ) {
-        result
-          .ownedFigureIds
-          .push(
-            normalizeId(
-              data.figureId
-            )
-          );
+        pushItem(
+          result,
+          COLLECTION_ITEM_TYPES.FIGURE,
+          data.figureId,
+          1
+        );
       }
 
 
       if (
         data.setId
       ) {
-        result
-          .ownedSetIds
-          .push(
-            normalizeSet(
-              data.setId
-            )
-          );
+        pushItem(
+          result,
+          COLLECTION_ITEM_TYPES.SET,
+          data.setId,
+          1
+        );
       }
 
 
       if (
         data.setNumber
       ) {
-        result
-          .ownedSetIds
-          .push(
-            normalizeSet(
-              data.setNumber
-            )
-          );
+        pushItem(
+          result,
+          COLLECTION_ITEM_TYPES.SET,
+          data.setNumber,
+          1
+        );
       }
 
 
       if (
         data.packageId
       ) {
-        result
-          .ownedPackageIds
-          .push(
-            normalizeId(
-              data.packageId
-            )
-          );
+        pushItem(
+          result,
+          COLLECTION_ITEM_TYPES.PACKAGE,
+          data.packageId,
+          1
+        );
       }
 
 
@@ -403,13 +407,18 @@ function parseCollectionSnapshot(
           data.figureIds
         )
       ) {
-        result
-          .ownedFigureIds
-          .push(
-            ...data.figureIds.map(
-              normalizeId
-            )
-          );
+        data.figureIds.forEach(
+          (
+            figureId
+          ) => {
+            pushItem(
+              result,
+              COLLECTION_ITEM_TYPES.FIGURE,
+              figureId,
+              1
+            );
+          }
+        );
       }
 
 
@@ -418,13 +427,18 @@ function parseCollectionSnapshot(
           data.setIds
         )
       ) {
-        result
-          .ownedSetIds
-          .push(
-            ...data.setIds.map(
-              normalizeSet
-            )
-          );
+        data.setIds.forEach(
+          (
+            setId
+          ) => {
+            pushItem(
+              result,
+              COLLECTION_ITEM_TYPES.SET,
+              setId,
+              1
+            );
+          }
+        );
       }
     }
   );
@@ -444,6 +458,7 @@ export async function addCollectionItem({
   userId,
   itemType,
   itemId,
+  quantity = 1,
 }) {
   const uid =
     normalizeId(
@@ -458,14 +473,24 @@ export async function addCollectionItem({
 
 
   const id =
-    normalizeId(
+    normalizeItemId(
+      type,
       itemId
+    );
+
+
+  const normalizedQuantity =
+    normalizeQuantity(
+      quantity,
+      1
     );
 
 
   if (
     !uid ||
-    !type ||
+    !isValidItemType(
+      type
+    ) ||
     !id
   ) {
     throw new Error(
@@ -484,11 +509,6 @@ export async function addCollectionItem({
     );
 
 
-  /*
-   * Firestore offline persistence açıksa bu write internet
-   * olmadığında local queue'ya alınır ve bağlantı geldiğinde
-   * otomatik senkronize edilir.
-   */
   await setDoc(
     reference,
 
@@ -498,6 +518,9 @@ export async function addCollectionItem({
 
       itemId:
         id,
+
+      quantity:
+        normalizedQuantity,
 
       createdAt:
         serverTimestamp(),
@@ -513,7 +536,144 @@ export async function addCollectionItem({
   );
 
 
-  return id;
+  return {
+    itemType:
+      type,
+
+    itemId:
+      id,
+
+    quantity:
+      normalizedQuantity,
+  };
+}
+
+
+/* =========================================================
+   SET QUANTITY
+========================================================= */
+
+export async function setCollectionItemQuantity({
+  userId,
+  itemType,
+  itemId,
+  quantity,
+}) {
+  const uid =
+    normalizeId(
+      userId
+    );
+
+
+  const type =
+    normalizeType(
+      itemType
+    );
+
+
+  const id =
+    normalizeItemId(
+      type,
+      itemId
+    );
+
+
+  const normalizedQuantity =
+    normalizeQuantity(
+      quantity,
+      0
+    );
+
+
+  if (
+    !uid ||
+    !isValidItemType(
+      type
+    ) ||
+    !id
+  ) {
+    throw new Error(
+      "INVALID_COLLECTION_ITEM"
+    );
+  }
+
+
+  /*
+   * Quantity 0 ise item koleksiyondan tamamen kaldırılır.
+   */
+  if (
+    normalizedQuantity <=
+    0
+  ) {
+    await removeCollectionItem({
+      userId:
+        uid,
+
+      itemType:
+        type,
+
+      itemId:
+        id,
+    });
+
+
+    return {
+      itemType:
+        type,
+
+      itemId:
+        id,
+
+      quantity:
+        0,
+    };
+  }
+
+
+  const reference =
+    doc(
+      db,
+      "users",
+      uid,
+      "collection",
+      `${type}__${id}`
+    );
+
+
+  await setDoc(
+    reference,
+
+    {
+      itemType:
+        type,
+
+      itemId:
+        id,
+
+      quantity:
+        normalizedQuantity,
+
+      updatedAt:
+        serverTimestamp(),
+    },
+
+    {
+      merge:
+        true,
+    }
+  );
+
+
+  return {
+    itemType:
+      type,
+
+    itemId:
+      id,
+
+    quantity:
+      normalizedQuantity,
+  };
 }
 
 
@@ -539,14 +699,17 @@ export async function removeCollectionItem({
 
 
   const id =
-    normalizeId(
+    normalizeItemId(
+      type,
       itemId
     );
 
 
   if (
     !uid ||
-    !type ||
+    !isValidItemType(
+      type
+    ) ||
     !id
   ) {
     throw new Error(
@@ -570,7 +733,16 @@ export async function removeCollectionItem({
   );
 
 
-  return id;
+  return {
+    itemType:
+      type,
+
+    itemId:
+      id,
+
+    quantity:
+      0,
+  };
 }
 
 
@@ -589,6 +761,9 @@ export async function setCollectionItemOwned({
       userId,
       itemType,
       itemId,
+
+      quantity:
+        1,
     });
   }
 
@@ -601,27 +776,28 @@ export async function setCollectionItemOwned({
 }
 
 
+/* =========================================================
+   FIGURE HELPERS
+========================================================= */
+
 export async function setFigureOwned(
   userOrOptions,
   figureIdArg,
   ownedArg
 ) {
   const options =
-    typeof userOrOptions ===
-      "object" &&
-    userOrOptions !==
-      null
-      ? userOrOptions
-      : {
-          userId:
-            userOrOptions,
+    normalizeOwnershipOptions(
+      userOrOptions,
+      {
+        itemIdKey:
+          "figureId",
 
-          figureId:
-            figureIdArg,
+        itemIdArg:
+          figureIdArg,
 
-          owned:
-            ownedArg,
-        };
+        ownedArg,
+      }
+    );
 
 
   return setCollectionItemOwned({
@@ -629,8 +805,7 @@ export async function setFigureOwned(
       options.userId,
 
     itemType:
-      COLLECTION_ITEM_TYPES
-        .FIGURE,
+      COLLECTION_ITEM_TYPES.FIGURE,
 
     itemId:
       options.figureId,
@@ -641,27 +816,64 @@ export async function setFigureOwned(
 }
 
 
+export async function setFigureQuantity(
+  userOrOptions,
+  figureIdArg,
+  quantityArg
+) {
+  const options =
+    normalizeQuantityOptions(
+      userOrOptions,
+      {
+        itemIdKey:
+          "figureId",
+
+        itemIdArg:
+          figureIdArg,
+
+        quantityArg,
+      }
+    );
+
+
+  return setCollectionItemQuantity({
+    userId:
+      options.userId,
+
+    itemType:
+      COLLECTION_ITEM_TYPES.FIGURE,
+
+    itemId:
+      options.figureId,
+
+    quantity:
+      options.quantity,
+  });
+}
+
+
+/* =========================================================
+   SET HELPERS
+========================================================= */
+
 export async function setSetOwned(
   userOrOptions,
   setIdArg,
   ownedArg
 ) {
   const options =
-    typeof userOrOptions ===
-      "object" &&
-    userOrOptions !==
-      null
-      ? userOrOptions
-      : {
-          userId:
-            userOrOptions,
+    normalizeOwnershipOptions(
+      userOrOptions,
+      {
+        itemIdKey:
+          "setId",
 
-          setId:
-            setIdArg,
+        itemIdArg:
+          setIdArg,
 
-          owned:
-            ownedArg,
-        };
+        ownedArg,
+      }
+    );
 
 
   const rawSetId =
@@ -674,13 +886,10 @@ export async function setSetOwned(
       options.userId,
 
     itemType:
-      COLLECTION_ITEM_TYPES
-        .SET,
+      COLLECTION_ITEM_TYPES.SET,
 
     itemId:
-      normalizeSet(
-        rawSetId
-      ),
+      rawSetId,
 
     owned:
       options.owned,
@@ -688,27 +897,69 @@ export async function setSetOwned(
 }
 
 
+export async function setSetQuantity(
+  userOrOptions,
+  setIdArg,
+  quantityArg
+) {
+  const options =
+    normalizeQuantityOptions(
+      userOrOptions,
+      {
+        itemIdKey:
+          "setId",
+
+        itemIdArg:
+          setIdArg,
+
+        quantityArg,
+      }
+    );
+
+
+  const rawSetId =
+    options.setId ??
+    options.setNumber;
+
+
+  return setCollectionItemQuantity({
+    userId:
+      options.userId,
+
+    itemType:
+      COLLECTION_ITEM_TYPES.SET,
+
+    itemId:
+      rawSetId,
+
+    quantity:
+      options.quantity,
+  });
+}
+
+
+/* =========================================================
+   PACKAGE HELPERS
+========================================================= */
+
 export async function setPackageOwned(
   userOrOptions,
   packageIdArg,
   ownedArg
 ) {
   const options =
-    typeof userOrOptions ===
-      "object" &&
-    userOrOptions !==
-      null
-      ? userOrOptions
-      : {
-          userId:
-            userOrOptions,
+    normalizeOwnershipOptions(
+      userOrOptions,
+      {
+        itemIdKey:
+          "packageId",
 
-          packageId:
-            packageIdArg,
+        itemIdArg:
+          packageIdArg,
 
-          owned:
-            ownedArg,
-        };
+        ownedArg,
+      }
+    );
 
 
   return setCollectionItemOwned({
@@ -716,14 +967,49 @@ export async function setPackageOwned(
       options.userId,
 
     itemType:
-      COLLECTION_ITEM_TYPES
-        .PACKAGE,
+      COLLECTION_ITEM_TYPES.PACKAGE,
 
     itemId:
       options.packageId,
 
     owned:
       options.owned,
+  });
+}
+
+
+export async function setPackageQuantity(
+  userOrOptions,
+  packageIdArg,
+  quantityArg
+) {
+  const options =
+    normalizeQuantityOptions(
+      userOrOptions,
+      {
+        itemIdKey:
+          "packageId",
+
+        itemIdArg:
+          packageIdArg,
+
+        quantityArg,
+      }
+    );
+
+
+  return setCollectionItemQuantity({
+    userId:
+      options.userId,
+
+    itemType:
+      COLLECTION_ITEM_TYPES.PACKAGE,
+
+    itemId:
+      options.packageId,
+
+    quantity:
+      options.quantity,
   });
 }
 
@@ -742,6 +1028,16 @@ export function createEmptyCollection() {
 
     ownedPackageIds:
       [],
+
+
+    figureQuantities:
+      {},
+
+    setQuantities:
+      {},
+
+    packageQuantities:
+      {},
   };
 }
 
@@ -769,97 +1065,510 @@ export function createEmptyCollectionResult() {
 function normalizeCollectionData(
   data
 ) {
+  const figureQuantities =
+    normalizeQuantityMap(
+      data?.figureQuantities,
+      COLLECTION_ITEM_TYPES.FIGURE
+    );
+
+
+  const setQuantities =
+    normalizeQuantityMap(
+      data?.setQuantities,
+      COLLECTION_ITEM_TYPES.SET
+    );
+
+
+  const packageQuantities =
+    normalizeQuantityMap(
+      data?.packageQuantities,
+      COLLECTION_ITEM_TYPES.PACKAGE
+    );
+
+
+  /*
+   * Eski offline snapshot'larda quantity map yoksa
+   * owned ID listelerinden otomatik quantity: 1 üret.
+   */
+  (
+    Array.isArray(
+      data?.ownedFigureIds
+    )
+      ? data.ownedFigureIds
+      : []
+  ).forEach(
+    (
+      rawId
+    ) => {
+      const id =
+        normalizeItemId(
+          COLLECTION_ITEM_TYPES.FIGURE,
+          rawId
+        );
+
+
+      if (
+        id &&
+        !figureQuantities[
+          id
+        ]
+      ) {
+        figureQuantities[
+          id
+        ] =
+          1;
+      }
+    }
+  );
+
+
+  (
+    Array.isArray(
+      data?.ownedSetIds
+    )
+      ? data.ownedSetIds
+      : []
+  ).forEach(
+    (
+      rawId
+    ) => {
+      const id =
+        normalizeItemId(
+          COLLECTION_ITEM_TYPES.SET,
+          rawId
+        );
+
+
+      if (
+        id &&
+        !setQuantities[
+          id
+        ]
+      ) {
+        setQuantities[
+          id
+        ] =
+          1;
+      }
+    }
+  );
+
+
+  (
+    Array.isArray(
+      data?.ownedPackageIds
+    )
+      ? data.ownedPackageIds
+      : []
+  ).forEach(
+    (
+      rawId
+    ) => {
+      const id =
+        normalizeItemId(
+          COLLECTION_ITEM_TYPES.PACKAGE,
+          rawId
+        );
+
+
+      if (
+        id &&
+        !packageQuantities[
+          id
+        ]
+      ) {
+        packageQuantities[
+          id
+        ] =
+          1;
+      }
+    }
+  );
+
+
   return {
     ownedFigureIds:
-      unique(
-        Array.isArray(
-          data?.ownedFigureIds
-        )
-          ? data
-              .ownedFigureIds
-              .map(
-                normalizeId
-              )
-          : []
+      Object.keys(
+        figureQuantities
+      ).filter(
+        (
+          id
+        ) =>
+          figureQuantities[
+            id
+          ] > 0
       ),
 
     ownedSetIds:
-      unique(
-        Array.isArray(
-          data?.ownedSetIds
-        )
-          ? data
-              .ownedSetIds
-              .map(
-                normalizeSet
-              )
-          : []
+      Object.keys(
+        setQuantities
+      ).filter(
+        (
+          id
+        ) =>
+          setQuantities[
+            id
+          ] > 0
       ),
 
     ownedPackageIds:
-      unique(
-        Array.isArray(
-          data?.ownedPackageIds
-        )
-          ? data
-              .ownedPackageIds
-              .map(
-                normalizeId
-              )
-          : []
+      Object.keys(
+        packageQuantities
+      ).filter(
+        (
+          id
+        ) =>
+          packageQuantities[
+            id
+          ] > 0
       ),
+
+
+    figureQuantities,
+
+    setQuantities,
+
+    packageQuantities,
   };
 }
 
 
 /* =========================================================
-   HELPERS
+   PUSH ITEM
 ========================================================= */
 
 function pushItem(
   result,
   type,
-  id
+  rawId,
+  quantity = 1
 ) {
   if (
+    !isValidItemType(
+      type
+    )
+  ) {
+    return;
+  }
+
+
+  const id =
+    normalizeItemId(
+      type,
+      rawId
+    );
+
+
+  if (!id) {
+    return;
+  }
+
+
+  const normalizedQuantity =
+    normalizeQuantity(
+      quantity,
+      1
+    );
+
+
+  if (
+    normalizedQuantity <=
+    0
+  ) {
+    return;
+  }
+
+
+  if (
     type ===
-    COLLECTION_ITEM_TYPES
-      .FIGURE
+    COLLECTION_ITEM_TYPES.FIGURE
   ) {
     result
       .ownedFigureIds
       .push(
         id
       );
+
+
+    result.figureQuantities[
+      id
+    ] =
+      Math.max(
+        Number(
+          result.figureQuantities[
+            id
+          ] ||
+          0
+        ),
+        normalizedQuantity
+      );
+
+
+    return;
   }
 
 
   if (
     type ===
-    COLLECTION_ITEM_TYPES
-      .SET
+    COLLECTION_ITEM_TYPES.SET
   ) {
     result
       .ownedSetIds
       .push(
-        normalizeSet(
-          id
-        )
+        id
       );
+
+
+    result.setQuantities[
+      id
+    ] =
+      Math.max(
+        Number(
+          result.setQuantities[
+            id
+          ] ||
+          0
+        ),
+        normalizedQuantity
+      );
+
+
+    return;
   }
 
 
   if (
     type ===
-    COLLECTION_ITEM_TYPES
-      .PACKAGE
+    COLLECTION_ITEM_TYPES.PACKAGE
   ) {
     result
       .ownedPackageIds
       .push(
         id
       );
+
+
+    result.packageQuantities[
+      id
+    ] =
+      Math.max(
+        Number(
+          result.packageQuantities[
+            id
+          ] ||
+          0
+        ),
+        normalizedQuantity
+      );
   }
+}
+
+
+/* =========================================================
+   NORMALIZATION HELPERS
+========================================================= */
+
+function normalizeOwnershipOptions(
+  userOrOptions,
+  {
+    itemIdKey,
+    itemIdArg,
+    ownedArg,
+  }
+) {
+  if (
+    typeof userOrOptions ===
+      "object" &&
+    userOrOptions !==
+      null
+  ) {
+    return userOrOptions;
+  }
+
+
+  return {
+    userId:
+      userOrOptions,
+
+    [
+      itemIdKey
+    ]:
+      itemIdArg,
+
+    owned:
+      ownedArg,
+  };
+}
+
+
+function normalizeQuantityOptions(
+  userOrOptions,
+  {
+    itemIdKey,
+    itemIdArg,
+    quantityArg,
+  }
+) {
+  if (
+    typeof userOrOptions ===
+      "object" &&
+    userOrOptions !==
+      null
+  ) {
+    return userOrOptions;
+  }
+
+
+  return {
+    userId:
+      userOrOptions,
+
+    [
+      itemIdKey
+    ]:
+      itemIdArg,
+
+    quantity:
+      quantityArg,
+  };
+}
+
+
+function normalizeQuantityMap(
+  rawMap,
+  type
+) {
+  const result =
+    {};
+
+
+  if (
+    !rawMap ||
+    typeof rawMap !==
+      "object" ||
+    Array.isArray(
+      rawMap
+    )
+  ) {
+    return result;
+  }
+
+
+  Object.entries(
+    rawMap
+  ).forEach(
+    ([
+      rawId,
+      rawQuantity,
+    ]) => {
+      const id =
+        normalizeItemId(
+          type,
+          rawId
+        );
+
+
+      const quantity =
+        normalizeQuantity(
+          rawQuantity,
+          0
+        );
+
+
+      if (
+        id &&
+        quantity > 0
+      ) {
+        result[
+          id
+        ] =
+          quantity;
+      }
+    }
+  );
+
+
+  return result;
+}
+
+
+function normalizeQuantity(
+  value,
+  fallback = 1
+) {
+  const numeric =
+    Number(
+      value
+    );
+
+
+  if (
+    !Number.isFinite(
+      numeric
+    )
+  ) {
+    return Math.max(
+      Math.floor(
+        Number(
+          fallback
+        ) ||
+        0
+      ),
+      0
+    );
+  }
+
+
+  return Math.max(
+    Math.floor(
+      numeric
+    ),
+    0
+  );
+}
+
+
+function normalizeItemId(
+  type,
+  value
+) {
+  if (
+    type ===
+    COLLECTION_ITEM_TYPES.SET
+  ) {
+    return normalizeSet(
+      value
+    );
+  }
+
+
+  if (
+    type ===
+    COLLECTION_ITEM_TYPES.FIGURE ||
+    type ===
+    COLLECTION_ITEM_TYPES.PACKAGE
+  ) {
+    return normalizeId(
+      value
+    ).toUpperCase();
+  }
+
+
+  return "";
+}
+
+
+function isValidItemType(
+  type
+) {
+  return (
+    type ===
+      COLLECTION_ITEM_TYPES.SET ||
+    type ===
+      COLLECTION_ITEM_TYPES.PACKAGE ||
+    type ===
+      COLLECTION_ITEM_TYPES.FIGURE
+  );
 }
 
 
@@ -907,20 +1616,4 @@ function normalizeSet(
     3,
     "0"
   );
-}
-
-
-function unique(
-  values
-) {
-  return [
-    ...new Set(
-      (
-        values ||
-        []
-      ).filter(
-        Boolean
-      )
-    ),
-  ];
 }

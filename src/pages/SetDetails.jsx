@@ -24,8 +24,11 @@ import useCollection from "../hooks/useCollection";
 
 import {
   setFigureOwned,
+  setFigureQuantity,
   setPackageOwned,
+  setPackageQuantity,
   setSetOwned,
+  setSetQuantity,
 } from "../services/collectionService";
 
 import {
@@ -66,6 +69,9 @@ function SetDetails() {
     ownedFigures,
     ownedSetIds,
     ownedPackageIds,
+    figureQuantities,
+    setQuantities,
+    packageQuantities,
     collectionLoading,
     collectionError,
   } = useCollection(
@@ -267,6 +273,13 @@ function SetDetails() {
       normalizedSetNumber
     );
 
+  const setQuantity =
+    Number(
+      setQuantities?.[
+        normalizedSetNumber
+      ] || 0
+    );
+
   const packageOwnedFigureIds =
     useMemo(() => {
       const result =
@@ -377,6 +390,155 @@ function SetDetails() {
       ownedPackageIdSet,
     ]);
 
+  const packageFigureQuantities =
+    useMemo(() => {
+      const result =
+        {};
+
+
+      packages.forEach(
+        (packageData) => {
+          const packageNumber =
+            normalizePackageNumber(
+              packageData.packageNumber ||
+              packageData.id
+            );
+
+
+          if (!packageNumber) {
+            return;
+          }
+
+
+          if (
+            packageData.packageType ===
+            PACKAGE_TYPES.VARIANT
+          ) {
+            const variants =
+              Array.isArray(
+                packageData.variants
+              )
+                ? packageData.variants
+                : [];
+
+
+            variants.forEach(
+              (variant) => {
+                const variantId =
+                  String(
+                    variant.id || ""
+                  )
+                    .trim()
+                    .toUpperCase();
+
+
+                const ownershipId =
+                  createVariantPackageOwnershipId(
+                    normalizedSetNumber,
+                    packageNumber,
+                    variantId
+                  );
+
+
+                const quantity =
+                  Number(
+                    packageQuantities?.[
+                      ownershipId
+                    ] || 0
+                  );
+
+
+                if (
+                  quantity <= 0
+                ) {
+                  return;
+                }
+
+
+                const figureIds =
+                  Array.isArray(
+                    variant.figureIds
+                  )
+                    ? variant.figureIds
+                    : [];
+
+
+                figureIds.forEach(
+                  (figureId) => {
+                    result[
+                      figureId
+                    ] =
+                      Number(
+                        result[
+                          figureId
+                        ] || 0
+                      ) +
+                      quantity;
+                  }
+                );
+              }
+            );
+
+
+            return;
+          }
+
+
+          const ownershipId =
+            createFixedPackageOwnershipId(
+              normalizedSetNumber,
+              packageNumber
+            );
+
+
+          const quantity =
+            Number(
+              packageQuantities?.[
+                ownershipId
+              ] || 0
+            );
+
+
+          if (
+            quantity <= 0
+          ) {
+            return;
+          }
+
+
+          const figureIds =
+            Array.isArray(
+              packageData.figureIds
+            )
+              ? packageData.figureIds
+              : [];
+
+
+          figureIds.forEach(
+            (figureId) => {
+              result[
+                figureId
+              ] =
+                Number(
+                  result[
+                    figureId
+                  ] || 0
+                ) +
+                quantity;
+            }
+          );
+        }
+      );
+
+
+      return result;
+    }, [
+      packages,
+      normalizedSetNumber,
+      packageQuantities,
+    ]);
+
+
   const effectiveOwnedFigureIds =
     useMemo(() => {
       const result =
@@ -474,6 +636,171 @@ function SetDetails() {
       );
     } finally {
       setSavingSet(false);
+    }
+  }
+
+  async function handleSetQuantityChange(
+    nextQuantity
+  ) {
+    if (
+      !user?.uid ||
+      !normalizedSetNumber ||
+      savingSet ||
+      ownershipLocked
+    ) {
+      return;
+    }
+
+    setSavingSet(true);
+
+    try {
+      await setSetQuantity({
+        userId:
+          user.uid,
+
+        setNumber:
+          normalizedSetNumber,
+
+        quantity:
+          Math.max(
+            0,
+            nextQuantity
+          ),
+      });
+    } catch (saveError) {
+      console.error(
+        "Set quantity could not be saved:",
+        saveError
+      );
+
+      window.alert(
+        isTurkish
+          ? "Set adedi kaydedilemedi."
+          : "Set quantity could not be saved."
+      );
+    } finally {
+      setSavingSet(false);
+    }
+  }
+
+  async function handleFigureQuantityChange(
+    figure,
+    nextQuantity
+  ) {
+    if (
+      !user?.uid ||
+      !figure?.id ||
+      savingFigureId ||
+      ownershipLocked
+    ) {
+      return;
+    }
+
+    setSavingFigureId(
+      figure.id
+    );
+
+    try {
+      await setFigureQuantity({
+        userId:
+          user.uid,
+
+        figureId:
+          figure.id,
+
+        quantity:
+          Math.max(
+            0,
+            nextQuantity
+          ),
+      });
+    } catch (saveError) {
+      console.error(
+        "Figure quantity could not be saved:",
+        saveError
+      );
+
+      window.alert(
+        isTurkish
+          ? "Figür adedi kaydedilemedi."
+          : "Figure quantity could not be saved."
+      );
+    } finally {
+      setSavingFigureId("");
+    }
+  }
+
+  async function handlePackageQuantityChange({
+    packageData,
+    variantId = "",
+    nextQuantity,
+  }) {
+    if (
+      !user?.uid ||
+      !packageData ||
+      savingPackageId ||
+      ownershipLocked
+    ) {
+      return;
+    }
+
+    const packageNumber =
+      normalizePackageNumber(
+        packageData.packageNumber ||
+        packageData.id
+      );
+
+    if (!packageNumber) {
+      return;
+    }
+
+    const ownershipId =
+      variantId
+        ? createVariantPackageOwnershipId(
+            normalizedSetNumber,
+            packageNumber,
+            variantId
+          )
+        : createFixedPackageOwnershipId(
+            normalizedSetNumber,
+            packageNumber
+          );
+
+    if (!ownershipId) {
+      return;
+    }
+
+    setSavingPackageId(
+      ownershipId
+    );
+
+    try {
+      await setPackageQuantity({
+        userId:
+          user.uid,
+
+        packageId:
+          ownershipId,
+
+        quantity:
+          Math.max(
+            0,
+            nextQuantity
+          ),
+      });
+    } catch (saveError) {
+      console.error(
+        "Package quantity could not be saved:",
+        saveError
+      );
+
+      window.alert(
+        isTurkish
+          ? "Paket adedi kaydedilemedi."
+          : "Package quantity could not be saved."
+      );
+    } finally {
+      setSavingPackageId("");
     }
   }
 
@@ -843,6 +1170,30 @@ function SetDetails() {
                         : "Add Set to Collection"}
               </button>
 
+              {!ownershipLocked && setOwned && (
+                <QuantityControl
+                  quantity={
+                    setQuantity
+                  }
+                  saving={
+                    savingSet
+                  }
+                  isTurkish={
+                    isTurkish
+                  }
+                  onDecrease={() =>
+                    handleSetQuantityChange(
+                      setQuantity - 1
+                    )
+                  }
+                  onIncrease={() =>
+                    handleSetQuantityChange(
+                      setQuantity + 1
+                    )
+                  }
+                />
+              )}
+
               {!ownershipLocked && (
                 <small>
                   {setOwned
@@ -945,8 +1296,14 @@ function SetDetails() {
                   setOwned={
                     setOwned
                   }
+                  setQuantity={
+                    setQuantity
+                  }
                   ownedPackageIdSet={
                     ownedPackageIdSet
+                  }
+                  packageQuantities={
+                    packageQuantities
                   }
                   savingPackageId={
                     savingPackageId
@@ -959,6 +1316,9 @@ function SetDetails() {
                   }
                   onToggle={
                     handleTogglePackage
+                  }
+                  onQuantityChange={
+                    handlePackageQuantityChange
                   }
                 />
               )
@@ -1014,6 +1374,28 @@ function SetDetails() {
                   ownedFigures[
                     figure.id
                   ] === true;
+
+                const directQuantity =
+                  Number(
+                    figureQuantities?.[
+                      figure.id
+                    ] || 0
+                  );
+
+                const inheritedQuantity =
+                  Number(
+                    setQuantity ||
+                    0
+                  ) +
+                  Number(
+                    packageFigureQuantities?.[
+                      figure.id
+                    ] || 0
+                  );
+
+                const totalQuantity =
+                  inheritedQuantity +
+                  directQuantity;
 
                 const ownedViaPackage =
                   packageOwnedFigureIds.has(
@@ -1160,6 +1542,40 @@ function SetDetails() {
                           : "Saving..."
                         : ownershipLabel}
                     </button>
+
+                    {!ownershipLocked && (
+                      <QuantityControl
+                        quantity={
+                          totalQuantity
+                        }
+                        minQuantity={
+                          inheritedQuantity
+                        }
+                        saving={
+                          saving
+                        }
+                        isTurkish={
+                          isTurkish
+                        }
+                        onDecrease={() =>
+                          handleFigureQuantityChange(
+                            figure,
+                            Math.max(
+                              0,
+                              totalQuantity -
+                                1 -
+                                inheritedQuantity
+                            )
+                          )
+                        }
+                        onIncrease={() =>
+                          handleFigureQuantityChange(
+                            figure,
+                            directQuantity + 1
+                          )
+                        }
+                      />
+                    )}
                   </article>
                 );
               }
@@ -1175,11 +1591,14 @@ function PackageOwnershipCard({
   packageData,
   setNumber,
   setOwned,
+  setQuantity,
   ownedPackageIdSet,
+  packageQuantities,
   savingPackageId,
   ownershipLocked,
   isTurkish,
   onToggle,
+  onQuantityChange,
 }) {
   const packageNumber =
     normalizePackageNumber(
@@ -1260,6 +1679,23 @@ function PackageOwnershipCard({
                   ownedPackageIdSet.has(
                     ownershipId
                   );
+
+                const directQuantity =
+                  Number(
+                    packageQuantities?.[
+                      ownershipId
+                    ] || 0
+                  );
+
+                const inheritedQuantity =
+                  Number(
+                    setQuantity ||
+                    0
+                  );
+
+                const totalQuantity =
+                  inheritedQuantity +
+                  directQuantity;
 
                 const owned =
                   setOwned ||
@@ -1368,6 +1804,44 @@ function PackageOwnershipCard({
                               ? "Paketi Koleksiyonuma Ekle"
                               : "Add Package to Collection"}
                     </button>
+
+                    {!ownershipLocked && (
+                      <QuantityControl
+                        quantity={
+                          totalQuantity
+                        }
+                        minQuantity={
+                          inheritedQuantity
+                        }
+                        saving={
+                          saving
+                        }
+                        isTurkish={
+                          isTurkish
+                        }
+                        onDecrease={() =>
+                          onQuantityChange({
+                            packageData,
+                            variantId,
+                            nextQuantity:
+                              Math.max(
+                                0,
+                                totalQuantity -
+                                  1 -
+                                  inheritedQuantity
+                              ),
+                          })
+                        }
+                        onIncrease={() =>
+                          onQuantityChange({
+                            packageData,
+                            variantId,
+                            nextQuantity:
+                              directQuantity + 1,
+                          })
+                        }
+                      />
+                    )}
                   </div>
                 );
               }
@@ -1388,6 +1862,23 @@ function PackageOwnershipCard({
     ownedPackageIdSet.has(
       ownershipId
     );
+
+  const directQuantity =
+    Number(
+      packageQuantities?.[
+        ownershipId
+      ] || 0
+    );
+
+  const inheritedQuantity =
+    Number(
+      setQuantity ||
+      0
+    );
+
+  const totalQuantity =
+    inheritedQuantity +
+    directQuantity;
 
   const owned =
     setOwned ||
@@ -1496,7 +1987,104 @@ function PackageOwnershipCard({
                 ? "Paketi Koleksiyonuma Ekle"
                 : "Add Package to Collection"}
       </button>
+
+      {!ownershipLocked && (
+        <QuantityControl
+          quantity={
+            totalQuantity
+          }
+          minQuantity={
+            inheritedQuantity
+          }
+          saving={
+            saving
+          }
+          isTurkish={
+            isTurkish
+          }
+          onDecrease={() =>
+            onQuantityChange({
+              packageData,
+              nextQuantity:
+                Math.max(
+                  0,
+                  totalQuantity -
+                    1 -
+                    inheritedQuantity
+                ),
+            })
+          }
+          onIncrease={() =>
+            onQuantityChange({
+              packageData,
+              nextQuantity:
+                directQuantity + 1,
+            })
+          }
+        />
+      )}
     </article>
+  );
+}
+
+function QuantityControl({
+  quantity,
+  minQuantity = 0,
+  saving,
+  isTurkish,
+  onDecrease,
+  onIncrease,
+}) {
+  return (
+    <div
+      className="collection-quantity-control"
+      aria-label={
+        isTurkish
+          ? "Koleksiyon adedi"
+          : "Collection quantity"
+      }
+    >
+      <button
+        type="button"
+        className="collection-quantity-button"
+        onClick={
+          onDecrease
+        }
+        disabled={
+          saving ||
+          quantity <= minQuantity
+        }
+        aria-label={
+          isTurkish
+            ? "Adedi azalt"
+            : "Decrease quantity"
+        }
+      >
+        −
+      </button>
+
+      <span className="collection-quantity-value">
+        ×{quantity}
+      </span>
+
+      <button
+        type="button"
+        className="collection-quantity-button"
+        onClick={
+          onIncrease
+        }
+        disabled={
+          saving
+        }
+        aria-label={
+          isTurkish
+            ? "Adedi artır"
+            : "Increase quantity"
+        }
+      >
+        +
+      </button>
+    </div>
   );
 }
 
