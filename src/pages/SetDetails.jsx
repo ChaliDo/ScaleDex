@@ -5,7 +5,6 @@ import {
 } from "react";
 
 import {
-  Link,
   useNavigate,
   useParams,
 } from "react-router-dom";
@@ -19,6 +18,7 @@ import {
 } from "../context/LanguageContext";
 
 import PackagePreview from "../components/PackagePreview";
+import QuantityControl from "../components/QuantityControl";
 
 import useCollection from "../hooks/useCollection";
 
@@ -30,6 +30,12 @@ import {
   setSetOwned,
   setSetQuantity,
 } from "../services/collectionService";
+
+import {
+  getNextDirectQuantity,
+  normalizeCollectionQuantity,
+  resolveCollectionQuantity,
+} from "../services/quantityService";
 
 import {
   FIGURE_KINDS,
@@ -272,31 +278,22 @@ function SetDetails() {
       ]
     );
 
-  const storedSetQuantity =
-    Number(
+  const {
+    directQuantity:
+      setQuantity,
+    directlyOwned:
+      setOwned,
+  } = resolveCollectionQuantity({
+    quantity:
       setQuantities?.[
         normalizedSetNumber
-      ] || 0
-    );
+      ],
 
-  const setOwned =
-    ownedSetIdSet.has(
-      normalizedSetNumber
-    ) ||
-    storedSetQuantity > 0;
-
-  /*
-   * Legacy collection records may contain an owned set ID without
-   * an explicit quantity. Treat those records as one copy so the
-   * quantity control never disappears for an already-owned set.
-   */
-  const setQuantity =
-    setOwned
-      ? Math.max(
-          1,
-          storedSetQuantity
-        )
-      : 0;
+    owned:
+      ownedSetIdSet.has(
+        normalizedSetNumber
+      ),
+  });
 
   const packageOwnedFigureIds =
     useMemo(() => {
@@ -459,10 +456,11 @@ function SetDetails() {
 
 
                 const quantity =
-                  Number(
+                  normalizeCollectionQuantity(
                     packageQuantities?.[
                       ownershipId
-                    ] || 0
+                    ],
+                    0
                   );
 
 
@@ -510,10 +508,11 @@ function SetDetails() {
 
 
           const quantity =
-            Number(
+            normalizeCollectionQuantity(
               packageQuantities?.[
                 ownershipId
-              ] || 0
+              ],
+              0
             );
 
 
@@ -1201,12 +1200,20 @@ function SetDetails() {
                   }
                   onDecrease={() =>
                     handleSetQuantityChange(
-                      setQuantity - 1
+                      getNextDirectQuantity({
+                        directQuantity:
+                          setQuantity,
+                        delta: -1,
+                      })
                     )
                   }
                   onIncrease={() =>
                     handleSetQuantityChange(
-                      setQuantity + 1
+                      getNextDirectQuantity({
+                        directQuantity:
+                          setQuantity,
+                        delta: 1,
+                      })
                     )
                   }
                 />
@@ -1388,42 +1395,39 @@ function SetDetails() {
           <div className="set-figures-grid">
             {figures.map(
               (figure) => {
-                const directlyOwned =
-                  ownedFigures[
-                    figure.id
-                  ] === true;
-
-                const directQuantity =
-                  Number(
-                    figureQuantities?.[
-                      figure.id
-                    ] || 0
-                  );
-
-                const inheritedQuantity =
-                  Number(
-                    setQuantity ||
-                    0
-                  ) +
-                  Number(
-                    packageFigureQuantities?.[
-                      figure.id
-                    ] || 0
-                  );
-
-                const totalQuantity =
-                  inheritedQuantity +
-                  directQuantity;
-
                 const ownedViaPackage =
                   packageOwnedFigureIds.has(
                     figure.id
                   );
 
-                const owned =
-                  setOwned ||
-                  directlyOwned ||
-                  ownedViaPackage;
+                const {
+                  directQuantity,
+                  inheritedQuantity,
+                  totalQuantity,
+                  directlyOwned,
+                  owned,
+                } = resolveCollectionQuantity({
+                  quantity:
+                    figureQuantities?.[
+                      figure.id
+                    ],
+
+                  owned:
+                    ownedFigures[
+                      figure.id
+                    ] === true,
+
+                  inheritedQuantity:
+                    Number(
+                      setQuantity ||
+                      0
+                    ) +
+                    Number(
+                      packageFigureQuantities?.[
+                        figure.id
+                      ] || 0
+                    ),
+                });
 
                 const saving =
                   savingFigureId ===
@@ -1578,18 +1582,19 @@ function SetDetails() {
                         onDecrease={() =>
                           handleFigureQuantityChange(
                             figure,
-                            Math.max(
-                              0,
-                              totalQuantity -
-                                1 -
-                                inheritedQuantity
-                            )
+                            getNextDirectQuantity({
+                              directQuantity,
+                              delta: -1,
+                            })
                           )
                         }
                         onIncrease={() =>
                           handleFigureQuantityChange(
                             figure,
-                            directQuantity + 1
+                            getNextDirectQuantity({
+                              directQuantity,
+                              delta: 1,
+                            })
                           )
                         }
                       />
@@ -1693,31 +1698,26 @@ function PackageOwnershipCard({
                     variantId
                   );
 
-                const directlyOwned =
-                  ownedPackageIdSet.has(
-                    ownershipId
-                  );
-
-                const directQuantity =
-                  Number(
+                const {
+                  directQuantity,
+                  inheritedQuantity,
+                  totalQuantity,
+                  directlyOwned,
+                  owned,
+                } = resolveCollectionQuantity({
+                  quantity:
                     packageQuantities?.[
                       ownershipId
-                    ] || 0
-                  );
+                    ],
 
-                const inheritedQuantity =
-                  Number(
-                    setQuantity ||
-                    0
-                  );
+                  owned:
+                    ownedPackageIdSet.has(
+                      ownershipId
+                    ),
 
-                const totalQuantity =
-                  inheritedQuantity +
-                  directQuantity;
-
-                const owned =
-                  setOwned ||
-                  directlyOwned;
+                  inheritedQuantity:
+                    setQuantity,
+                });
 
                 const saving =
                   savingPackageId ===
@@ -1842,12 +1842,10 @@ function PackageOwnershipCard({
                             packageData,
                             variantId,
                             nextQuantity:
-                              Math.max(
-                                0,
-                                totalQuantity -
-                                  1 -
-                                  inheritedQuantity
-                              ),
+                              getNextDirectQuantity({
+                                directQuantity,
+                                delta: -1,
+                              }),
                           })
                         }
                         onIncrease={() =>
@@ -1855,7 +1853,10 @@ function PackageOwnershipCard({
                             packageData,
                             variantId,
                             nextQuantity:
-                              directQuantity + 1,
+                              getNextDirectQuantity({
+                                directQuantity,
+                                delta: 1,
+                              }),
                           })
                         }
                       />
@@ -1876,31 +1877,26 @@ function PackageOwnershipCard({
       packageNumber
     );
 
-  const directlyOwned =
-    ownedPackageIdSet.has(
-      ownershipId
-    );
-
-  const directQuantity =
-    Number(
+  const {
+    directQuantity,
+    inheritedQuantity,
+    totalQuantity,
+    directlyOwned,
+    owned,
+  } = resolveCollectionQuantity({
+    quantity:
       packageQuantities?.[
         ownershipId
-      ] || 0
-    );
+      ],
 
-  const inheritedQuantity =
-    Number(
-      setQuantity ||
-      0
-    );
+    owned:
+      ownedPackageIdSet.has(
+        ownershipId
+      ),
 
-  const totalQuantity =
-    inheritedQuantity +
-    directQuantity;
-
-  const owned =
-    setOwned ||
-    directlyOwned;
+    inheritedQuantity:
+      setQuantity,
+  });
 
   const saving =
     savingPackageId ===
@@ -2024,85 +2020,25 @@ function PackageOwnershipCard({
             onQuantityChange({
               packageData,
               nextQuantity:
-                Math.max(
-                  0,
-                  totalQuantity -
-                    1 -
-                    inheritedQuantity
-                ),
+                getNextDirectQuantity({
+                  directQuantity,
+                  delta: -1,
+                }),
             })
           }
           onIncrease={() =>
             onQuantityChange({
               packageData,
               nextQuantity:
-                directQuantity + 1,
+                getNextDirectQuantity({
+                  directQuantity,
+                  delta: 1,
+                }),
             })
           }
         />
       )}
     </article>
-  );
-}
-
-function QuantityControl({
-  quantity,
-  minQuantity = 0,
-  saving,
-  isTurkish,
-  onDecrease,
-  onIncrease,
-}) {
-  return (
-    <div
-      className="collection-quantity-control"
-      aria-label={
-        isTurkish
-          ? "Koleksiyon adedi"
-          : "Collection quantity"
-      }
-    >
-      <button
-        type="button"
-        className="collection-quantity-button"
-        onClick={
-          onDecrease
-        }
-        disabled={
-          saving ||
-          quantity <= minQuantity
-        }
-        aria-label={
-          isTurkish
-            ? "Adedi azalt"
-            : "Decrease quantity"
-        }
-      >
-        −
-      </button>
-
-      <span className="collection-quantity-value">
-        ×{quantity}
-      </span>
-
-      <button
-        type="button"
-        className="collection-quantity-button"
-        onClick={
-          onIncrease
-        }
-        disabled={
-          saving
-        }
-        aria-label={
-          isTurkish
-            ? "Adedi artır"
-            : "Increase quantity"
-        }
-      >
-        +
-      </button>
-    </div>
   );
 }
 

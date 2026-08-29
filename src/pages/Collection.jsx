@@ -17,6 +17,7 @@ import {
 } from "../context/LanguageContext";
 
 import PackagePreview from "../components/PackagePreview";
+import QuantityControl from "../components/QuantityControl";
 
 import useCollection from "../hooks/useCollection";
 import useFigures from "../hooks/useFigures";
@@ -31,6 +32,12 @@ import {
 import {
   setFigureQuantity,
 } from "../services/collectionService";
+
+import {
+  getNextDirectQuantity,
+  normalizeCollectionQuantity,
+  resolveCollectionQuantity,
+} from "../services/quantityService";
 
 
 import {
@@ -380,6 +387,9 @@ function Collection() {
         ownedFigures,
         ownedSetIds,
         ownedPackageIds,
+        figureQuantities,
+        setQuantities,
+        packageQuantities,
       ]
     );
 
@@ -460,8 +470,9 @@ function Collection() {
             );
 
           const quantity =
-            Number(
-              rawQuantity || 0
+            normalizeCollectionQuantity(
+              rawQuantity,
+              0
             );
 
 
@@ -559,10 +570,11 @@ function Collection() {
 
 
                     const quantity =
-                      Number(
+                      normalizeCollectionQuantity(
                         packageQuantities?.[
                           ownershipId
-                        ] || 0
+                        ],
+                        0
                       );
 
 
@@ -614,10 +626,11 @@ function Collection() {
 
 
               const quantity =
-                Number(
+                normalizeCollectionQuantity(
                   packageQuantities?.[
                     ownershipId
-                  ] || 0
+                  ],
+                  0
                 );
 
 
@@ -705,13 +718,13 @@ function Collection() {
               COLLECTION_FILTER_TYPE.SET
             ) {
               quantity =
-                Number(
+                normalizeCollectionQuantity(
                   setQuantities?.[
                     normalizeSetNumber(
                       item.setNumber ||
                       item.id
                     )
-                  ] ||
+                  ],
                   0
                 );
             } else if (
@@ -719,7 +732,7 @@ function Collection() {
               COLLECTION_FILTER_TYPE.PACKAGE
             ) {
               quantity =
-                Number(
+                normalizeCollectionQuantity(
                   packageQuantities?.[
                     String(
                       item.id ||
@@ -727,7 +740,7 @@ function Collection() {
                     )
                       .trim()
                       .toUpperCase()
-                  ] ||
+                  ],
                   0
                 );
             } else if (
@@ -735,12 +748,12 @@ function Collection() {
               COLLECTION_FILTER_TYPE.FIGURE
             ) {
               quantity =
-                Number(
+                normalizeCollectionQuantity(
                   effectiveFigureQuantities?.[
                     normalizeFigureId(
                       item.id
                     )
-                  ] ||
+                  ],
                   0
                 );
             }
@@ -1812,13 +1825,19 @@ function Collection() {
                     </h3>
 
 
-                    {Number(
+                    {normalizeCollectionQuantity(
                       setQuantities?.[
                         setNumber
-                      ] || 0
+                      ],
+                      0
                     ) > 1 && (
                       <strong className="collection-quantity-badge">
-                        ×{setQuantities[setNumber]}
+                        ×{normalizeCollectionQuantity(
+                          setQuantities?.[
+                            setNumber
+                          ],
+                          0
+                        )}
                       </strong>
                     )}
 
@@ -2080,12 +2099,20 @@ function Collection() {
                   );
 
 
-                const quantity =
-                  Number(
+                const {
+                  directQuantity:
+                    quantity,
+                } = resolveCollectionQuantity({
+                  quantity:
                     figureQuantities?.[
                       normalizedFigureId
-                    ] || 1
-                  );
+                    ],
+
+                  owned:
+                    ownedFigures?.[
+                      normalizedFigureId
+                    ] === true,
+                });
 
 
                 const saving =
@@ -2167,13 +2194,21 @@ function Collection() {
                       onDecrease={() =>
                         handleDirectFigureQuantityChange(
                           figure,
-                          quantity - 1
+                          getNextDirectQuantity({
+                            directQuantity:
+                              quantity,
+                            delta: -1,
+                          })
                         )
                       }
                       onIncrease={() =>
                         handleDirectFigureQuantityChange(
                           figure,
-                          quantity + 1
+                          getNextDirectQuantity({
+                            directQuantity:
+                              quantity,
+                            delta: 1,
+                          })
                         )
                       }
                     />
@@ -2275,70 +2310,6 @@ function normalizeCollectionPackageNumber(
   );
 }
 
-
-function QuantityControl({
-  quantity,
-  saving,
-  isTurkish,
-  onDecrease,
-  onIncrease,
-}) {
-  return (
-    <div
-      className="collection-quantity-control"
-      aria-label={
-        isTurkish
-          ? "Koleksiyon adedi"
-          : "Collection quantity"
-      }
-    >
-
-      <button
-        type="button"
-        className="collection-quantity-button"
-        onClick={
-          onDecrease
-        }
-        disabled={
-          saving ||
-          quantity <= 0
-        }
-        aria-label={
-          isTurkish
-            ? "Adedi azalt"
-            : "Decrease quantity"
-        }
-      >
-        −
-      </button>
-
-
-      <span className="collection-quantity-value">
-        ×{quantity}
-      </span>
-
-
-      <button
-        type="button"
-        className="collection-quantity-button"
-        onClick={
-          onIncrease
-        }
-        disabled={
-          saving
-        }
-        aria-label={
-          isTurkish
-            ? "Adedi artır"
-            : "Increase quantity"
-        }
-      >
-        +
-      </button>
-
-    </div>
-  );
-}
 
 
 /* =========================================================
