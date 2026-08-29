@@ -27,6 +27,12 @@ const Collection =
       import("./pages/Collection")
   );
 
+const Chat =
+  lazy(
+    () =>
+      import("./pages/Chat")
+  );
+
 const EditFigures =
   lazy(
     () =>
@@ -257,6 +263,14 @@ function App() {
           path="/friends/:trainerCode"
           element={
             <FriendCollection />
+          }
+        />
+
+
+        <Route
+          path="/messages/:friendUid"
+          element={
+            <Chat />
           }
         />
 

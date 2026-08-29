@@ -29,6 +29,13 @@ import {
   subscribeToFriends,
 } from "../services/friendService";
 
+import {
+  getUnreadCountForFriend,
+  subscribeToUserConversations,
+} from "../services/messageService";
+
+import "../messaging.css";
+
 
 function Friends() {
   const {
@@ -84,6 +91,12 @@ function Friends() {
   const [
     requests,
     setRequests,
+  ] = useState([]);
+
+
+  const [
+    conversations,
+    setConversations,
   ] = useState([]);
 
 
@@ -245,6 +258,36 @@ function Friends() {
 
 
   /* =======================================================
+     MESSAGE CONVERSATIONS
+  ======================================================= */
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setConversations(
+        []
+      );
+
+      return;
+    }
+
+    return subscribeToUserConversations(
+      user.uid,
+
+      setConversations,
+
+      (subscriptionError) => {
+        console.error(
+          subscriptionError
+        );
+      }
+    );
+
+  }, [
+    user?.uid,
+  ]);
+
+
+  /* =======================================================
      REFRESH FRIEND PUBLIC PROFILES
   ======================================================= */
 
@@ -380,6 +423,14 @@ function Friends() {
         trainerCode,
       ]
     );
+
+
+  const unreadMessageCount =
+    (friendUserId) =>
+      getUnreadCountForFriend({
+        conversations,
+        friendUserId,
+      });
 
 
   /* =======================================================
@@ -1083,6 +1134,28 @@ function Friends() {
                 <>
                   <Link
                     to={
+                      `/messages/${searchResult.uid}`
+                    }
+                    className="friend-message-link"
+                  >
+                    {isTurkish
+                      ? "Mesaj Gönder"
+                      : "Message"}
+
+                    {unreadMessageCount(
+                      searchResult.uid
+                    ) > 0 && (
+                      <span className="friend-message-badge">
+                        {unreadMessageCount(
+                          searchResult.uid
+                        )}
+                      </span>
+                    )}
+                  </Link>
+
+
+                  <Link
+                    to={
                       `/friends/${searchResult.trainerCode}`
                     }
                     className="trainer-profile-save"
@@ -1307,6 +1380,28 @@ function Friends() {
 
 
                     <div className="friend-card-actions">
+
+                      <Link
+                        to={
+                          `/messages/${friendUid}`
+                        }
+                        className="friend-message-link"
+                      >
+                        {isTurkish
+                          ? "Mesaj"
+                          : "Message"}
+
+                        {unreadMessageCount(
+                          friendUid
+                        ) > 0 && (
+                          <span className="friend-message-badge">
+                            {unreadMessageCount(
+                              friendUid
+                            )}
+                          </span>
+                        )}
+                      </Link>
+
 
                       <Link
                         to={
