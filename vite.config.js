@@ -117,6 +117,24 @@ export default defineConfig({
 
         runtimeCaching: [
           {
+            urlPattern: /^https:\/\/ik\.imagekit\.io\/[^/]+\/scaledex\/(?:boxes|figures|packages)\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "scaledex-imagekit-catalog-v1",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 250, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/(?:v[0-9]+\/)?scaledex\/(?:boxes|figures|packages)\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "scaledex-catalog-images-v1",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 250, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
+            },
+          },
+          {
             urlPattern:
               /^https:\/\/firestore\.googleapis\.com\/.*/i,
 

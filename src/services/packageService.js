@@ -1,3 +1,4 @@
+import { uploadCatalogImage } from "./catalogImageService";
 import {
   collection,
   doc,
@@ -68,6 +69,8 @@ export async function savePackage({
   figureIds = [],
 
   variants = [],
+  imageFile = null,
+  imagePath = "",
 
 }) {
 
@@ -165,6 +168,17 @@ export async function savePackage({
   });
 
 
+
+  if (normalizedType === PACKAGE_TYPES.FIXED) {
+    if (imageFile) data.imagePath = await uploadCatalogImage("packages", imageFile);
+    else if (imagePath) data.imagePath = imagePath;
+  } else {
+    for (let index = 0; index < data.variants.length; index++) {
+      if (variants[index]?.imageFile) {
+        data.variants[index].imagePath = await uploadCatalogImage("packages", variants[index].imageFile);
+      }
+    }
+  }
 
   const ref =
     doc(
@@ -606,6 +620,7 @@ function normalizeVariant(
 ){
 
   return {
+    ...(typeof variant?.imagePath === "string" && variant.imagePath ? { imagePath: variant.imagePath } : {}),
 
     id:
       String(

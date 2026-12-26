@@ -1,3 +1,6 @@
+import CatalogImagePicker from "../components/CatalogImagePicker";
+import { useImagePreview } from "../hooks/useImagePreview";
+import { imageUploadError, resolveCatalogImage } from "../services/catalogImageService";
 import {
   useEffect,
   useMemo,
@@ -180,22 +183,7 @@ function EditFigures() {
       form.figureNumber,
     ]);
 
-  const imagePreviewPath =
-    useMemo(() => {
-      const fileName =
-        String(
-          form.imageFileName ||
-          ""
-        ).trim();
-
-      if (!fileName) {
-        return "";
-      }
-
-      return `/images/figures/${fileName}`;
-    }, [
-      form.imageFileName,
-    ]);
+  const imagePreviewPath = useImagePreview(form.imageFile, "figures", form.imageFileName, form.imagePath);
 
   const imageTransform =
     useMemo(() => {
@@ -263,6 +251,9 @@ function EditFigures() {
         selectedFigure
           .japaneseProductName ||
         "",
+
+      imagePath: selectedFigure.imagePath || "",
+      imageFile: null,
 
       imageFileName:
         selectedFigure
@@ -423,6 +414,7 @@ function EditFigures() {
     setForm(
       (currentForm) => ({
         ...currentForm,
+        ...(name === "imageFileName" ? { imageFile: null, imagePath: "" } : {}),
         [name]: value,
       })
     );
@@ -511,6 +503,7 @@ function EditFigures() {
     setError("");
 
     try {
+      const resolvedImagePath = await resolveCatalogImage("figures", form.imageFileName, form.imagePath, form.imageFile);
       let workingFigureId =
         selectedFigure.id;
 
@@ -542,6 +535,7 @@ function EditFigures() {
 
         imageFileName:
           form.imageFileName,
+        imagePath: resolvedImagePath,
 
         figureKind:
           form.figureKind,
@@ -667,7 +661,8 @@ function EditFigures() {
             </span>
 
             <select
-              value={
+              disabled={saving}
+                value={
                 selectedFigureId
               }
               onChange={(
@@ -914,6 +909,7 @@ function EditFigures() {
                   <input
                     type="text"
                     name="imageFileName"
+              disabled={saving}
                     value={
                       form.imageFileName
                     }
@@ -928,6 +924,12 @@ function EditFigures() {
                       : "Changing the figure number does not automatically rename the image file."}
                   </small>
                 </label>
+          <CatalogImagePicker
+            file={form.imageFile}
+            disabled={saving}
+            isTurkish={isTurkish}
+            onSelect={(file) => setForm(current => ({ ...current, imageFile: file, imageFileName: file.name, imagePath: "" }))}
+          />
 
                 <label className="admin-form-field admin-form-field-wide">
                   <span>
@@ -1363,6 +1365,8 @@ function getFigureErrorMessage(
   error,
   isTurkish
 ) {
+  const uploadError = imageUploadError(error, isTurkish);
+  if (uploadError) return uploadError;
   const code =
     error?.code ||
     error?.message ||

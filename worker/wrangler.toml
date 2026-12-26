@@ -1,0 +1,10 @@
+# This configuration is intentionally test-only. No production defaults.
+name = "scaledex-catalog-upload-test"
+main = "catalog-upload.mjs"
+compatibility_date = "2026-12-26"
+workers_dev = true
+[vars]
+FIREBASE_PROJECT_ID = "scaledex-upload-test"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+# Set ADMIN_UID and IMAGEKIT_ID as variables; FIREBASE_API_KEY and
+# IMAGEKIT_PRIVATE_KEY as secrets. Never commit private keys.

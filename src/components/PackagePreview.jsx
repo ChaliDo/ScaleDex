@@ -1,3 +1,4 @@
+import { packageImagePath } from "../services/catalogImagePolicy.mjs";
 import {
   useEffect,
   useMemo,
@@ -92,21 +93,6 @@ function PackagePreview({
      VARIANT ID
   ======================================================= */
 
-  const variantId =
-    useMemo(
-      () =>
-        String(
-          variant?.id ||
-          ""
-        )
-          .trim()
-          .toUpperCase(),
-      [
-        variant?.id,
-      ]
-    );
-
-
   /* =======================================================
      PACKAGE ID
   ======================================================= */
@@ -143,31 +129,7 @@ function PackagePreview({
      /images/packages/009-04-A.jpg
   ======================================================= */
 
-  const imagePath =
-    useMemo(
-      () => {
-        if (!packageId) {
-          return "";
-        }
-
-
-        if (variantId) {
-          return (
-            `/images/packages/${packageId}-${variantId}.jpg`
-          );
-        }
-
-
-        return (
-          `/images/packages/${packageId}.jpg`
-        );
-      },
-      [
-        packageId,
-        variantId,
-      ]
-    );
-
+  const imagePath = packageImagePath(packageData, variant);
 
   /* =======================================================
      RESET ERROR WHEN PACKAGE CHANGES

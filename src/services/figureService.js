@@ -1,3 +1,4 @@
+import { resolveCatalogImage } from "./catalogImageService";
 import {
   collection,
   doc,
@@ -102,6 +103,8 @@ export async function createFigure({
   englishName,
   japaneseProductName,
   imageFileName,
+  imagePath,
+  imageFile,
 }) {
   const normalizedSetNumber =
     normalizeNumber(
@@ -162,6 +165,8 @@ export async function createFigure({
       "sets",
       normalizedSetNumber
     );
+
+  const resolvedImagePath = await resolveCatalogImage("figures", normalizedImageFileName, imagePath, imageFile);
 
   await runTransaction(
     db,
@@ -264,7 +269,7 @@ export async function createFigure({
             normalizedImageFileName,
 
           imagePath:
-            `/images/figures/${normalizedImageFileName}`,
+            resolvedImagePath,
 
           imagePositionX:
             50,
@@ -549,6 +554,8 @@ export async function updateFigureDetails({
   englishName,
   japaneseProductName,
   imageFileName,
+  imagePath,
+  imageFile,
   figureKind,
   originRegion,
   imagePositionX,
@@ -697,6 +704,8 @@ export async function updateFigureDetails({
     );
   }
 
+  const resolvedImagePath = await resolveCatalogImage("figures", normalizedImageFileName, imagePath, imageFile);
+
   const baseUpdate = {
     englishName:
       normalizedEnglishName,
@@ -708,7 +717,7 @@ export async function updateFigureDetails({
       normalizedImageFileName,
 
     imagePath:
-      `/images/figures/${normalizedImageFileName}`,
+      resolvedImagePath,
 
     imagePositionX:
       normalizedImagePositionX,

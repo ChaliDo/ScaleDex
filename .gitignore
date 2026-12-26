@@ -32,3 +32,8 @@ dist-ssr
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Cloudflare local state and secrets
+.dev.vars
+.dev.vars.*
+.wrangler/

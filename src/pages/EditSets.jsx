@@ -1,3 +1,6 @@
+import CatalogImagePicker from "../components/CatalogImagePicker";
+import { useImagePreview } from "../hooks/useImagePreview";
+import { imageUploadError } from "../services/catalogImageService";
 import {
   useEffect,
   useMemo,
@@ -112,22 +115,7 @@ function EditSets() {
       selectedSetNumber,
     ]);
 
-  const imagePreviewPath =
-    useMemo(() => {
-      const fileName =
-        String(
-          form.boxImageFileName ||
-            ""
-        ).trim();
-
-      if (!fileName) {
-        return "";
-      }
-
-      return `/images/boxes/${fileName}`;
-    }, [
-      form.boxImageFileName,
-    ]);
+  const imagePreviewPath = useImagePreview(form.imageFile, "boxes", form.boxImageFileName, form.boxImagePath);
 
   const imageTransform =
     useMemo(() => {
@@ -206,6 +194,9 @@ function EditSets() {
             ]
           : [],
 
+      boxImagePath: selectedSet.boxImagePath || "",
+      imageFile: null,
+
       boxImageFileName:
         selectedSet
           .boxImageFileName ||
@@ -244,6 +235,7 @@ function EditSets() {
     setForm(
       (currentForm) => ({
         ...currentForm,
+        ...(name === "boxImageFileName" ? { imageFile: null, boxImagePath: "" } : {}),
         [name]: value,
       })
     );
@@ -400,6 +392,8 @@ function EditSets() {
 
         boxImageFileName:
           form.boxImageFileName,
+        boxImagePath: form.boxImagePath,
+        imageFile: form.imageFile,
 
         imagePositionX:
           form.imagePositionX,
@@ -489,6 +483,7 @@ function EditSets() {
               </span>
 
               <select
+                disabled={saving}
                 value={
                   selectedSetNumber
                 }
@@ -897,6 +892,7 @@ function EditSets() {
                     <input
                       type="text"
                       name="boxImageFileName"
+              disabled={saving}
                       value={
                         form
                           .boxImageFileName
@@ -906,6 +902,12 @@ function EditSets() {
                       }
                     />
                   </label>
+          <CatalogImagePicker
+            file={form.imageFile}
+            disabled={saving}
+            isTurkish={isTurkish}
+            onSelect={(file) => setForm(current => ({ ...current, imageFile: file, boxImageFileName: file.name, boxImagePath: "" }))}
+          />
                 </div>
 
                 <section className="image-position-editor">
@@ -1173,6 +1175,8 @@ function getSetErrorMessage(
   error,
   isTurkish
 ) {
+  const uploadError = imageUploadError(error, isTurkish);
+  if (uploadError) return uploadError;
   const code =
     error?.code ||
     error?.message ||
