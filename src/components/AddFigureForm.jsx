@@ -1,5 +1,7 @@
+import CatalogImagePicker from "../components/CatalogImagePicker";
+import { useImagePreview } from "../hooks/useImagePreview";
+import { imageUploadError } from "../services/catalogImageService";
 import {
-  useMemo,
   useState,
 } from "react";
 
@@ -58,20 +60,7 @@ function AddFigureForm() {
   const isTurkish =
     language === "tr";
 
-  const imagePreviewPath =
-    useMemo(() => {
-      const fileName =
-        form.imageFileName
-          .trim();
-
-      if (!fileName) {
-        return "";
-      }
-
-      return `/images/figures/${fileName}`;
-    }, [
-      form.imageFileName,
-    ]);
+  const imagePreviewPath = useImagePreview(form.imageFile, "figures", form.imageFileName, form.imagePath);
 
   function handleChange(event) {
     const {
@@ -82,6 +71,7 @@ function AddFigureForm() {
     setForm(
       (currentForm) => ({
         ...currentForm,
+        ...(name === "imageFileName" ? { imageFile: null, imagePath: "" } : {}),
         [name]:
           value,
       })
@@ -325,6 +315,7 @@ function AddFigureForm() {
             <input
               type="text"
               name="imageFileName"
+              disabled={saving}
               value={
                 form.imageFileName
               }
@@ -336,10 +327,16 @@ function AddFigureForm() {
 
             <small>
               {isTurkish
-                ? "Dosya public/images/figures klasöründe bulunmalı."
-                : "The file must be stored in public/images/figures."}
+                ? "Eski görselin dosya adını gir veya yeni görsel seç."
+                : "Enter a legacy image filename or choose a new image."}
             </small>
           </label>
+          <CatalogImagePicker
+            file={form.imageFile}
+            disabled={saving}
+            isTurkish={isTurkish}
+            onSelect={(file) => setForm(current => ({ ...current, imageFile: file, imageFileName: file.name, imagePath: "" }))}
+          />
         </div>
 
         {setsError && (
@@ -362,7 +359,7 @@ function AddFigureForm() {
               </strong>
 
               <small>
-                {imagePreviewPath}
+                {form.imageFile ? (isTurkish ? "Kaydet ile yüklenir" : "Uploads on save") : imagePreviewPath}
               </small>
             </div>
 
@@ -442,6 +439,8 @@ function getFigureErrorMessage(
   error,
   isTurkish
 ) {
+  const uploadError = imageUploadError(error, isTurkish);
+  if (uploadError) return uploadError;
   const code =
     error?.code ||
     error?.message ||

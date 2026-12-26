@@ -1,3 +1,4 @@
+import { resolveCatalogImage } from "./catalogImageService";
 import {
   collection,
   doc,
@@ -98,6 +99,8 @@ export async function createSet({
   releaseDate,
   rereleaseDates,
   boxImageFileName,
+  boxImagePath,
+  imageFile,
 
   imagePositionX,
   imagePositionY,
@@ -144,6 +147,8 @@ export async function createSet({
       "regions",
       normalizedData.regionId
     );
+
+  const resolvedImagePath = await resolveCatalogImage("boxes", normalizedData.boxImageFileName, boxImagePath, imageFile);
 
   await runTransaction(
     db,
@@ -193,7 +198,7 @@ export async function createSet({
           ...normalizedData,
 
           boxImagePath:
-            `/images/boxes/${normalizedData.boxImageFileName}`,
+            resolvedImagePath,
 
           figureCount: 0,
 
@@ -232,6 +237,8 @@ export async function updateSet({
   releaseDate,
   rereleaseDates,
   boxImageFileName,
+  boxImagePath,
+  imageFile,
 
   imagePositionX,
   imagePositionY,
@@ -271,6 +278,8 @@ export async function updateSet({
       "sets",
       normalizedSetNumber
     );
+
+  const resolvedImagePath = await resolveCatalogImage("boxes", normalizedData.boxImageFileName, boxImagePath, imageFile);
 
   await runTransaction(
     db,
@@ -419,7 +428,7 @@ export async function updateSet({
           ...normalizedData,
 
           boxImagePath:
-            `/images/boxes/${normalizedData.boxImageFileName}`,
+            resolvedImagePath,
 
           updatedAt:
             serverTimestamp(),

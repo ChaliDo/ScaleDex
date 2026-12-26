@@ -1,5 +1,7 @@
+import CatalogImagePicker from "../components/CatalogImagePicker";
+import { useImagePreview } from "../hooks/useImagePreview";
+import { imageUploadError } from "../services/catalogImageService";
 import {
-  useMemo,
   useState,
 } from "react";
 
@@ -72,22 +74,7 @@ function AddSetForm() {
   const isTurkish =
     language === "tr";
 
-  const imagePreviewPath =
-    useMemo(() => {
-      const fileName =
-        String(
-          form.boxImageFileName ||
-            ""
-        ).trim();
-
-      if (!fileName) {
-        return "";
-      }
-
-      return `/images/boxes/${fileName}`;
-    }, [
-      form.boxImageFileName,
-    ]);
+  const imagePreviewPath = useImagePreview(form.imageFile, "boxes", form.boxImageFileName, form.boxImagePath);
 
   function handleChange(
     event
@@ -100,6 +87,7 @@ function AddSetForm() {
     setForm(
       (currentForm) => ({
         ...currentForm,
+        ...(name === "boxImageFileName" ? { imageFile: null, boxImagePath: "" } : {}),
         [name]: value,
       })
     );
@@ -215,6 +203,8 @@ function AddSetForm() {
 
           boxImageFileName:
             form.boxImageFileName,
+        boxImagePath: form.boxImagePath,
+        imageFile: form.imageFile,
         });
 
       setMessage(
@@ -615,6 +605,7 @@ function AddSetForm() {
             <input
               type="text"
               name="boxImageFileName"
+              disabled={saving}
               value={
                 form
                   .boxImageFileName
@@ -627,10 +618,16 @@ function AddSetForm() {
 
             <small>
               {isTurkish
-                ? "Dosya public/images/boxes klasöründe bulunmalı."
-                : "The file must be stored in public/images/boxes."}
+                ? "Eski görselin dosya adını gir veya yeni görsel seç."
+                : "Enter a legacy image filename or choose a new image."}
             </small>
           </label>
+          <CatalogImagePicker
+            file={form.imageFile}
+            disabled={saving}
+            isTurkish={isTurkish}
+            onSelect={(file) => setForm(current => ({ ...current, imageFile: file, boxImageFileName: file.name, boxImagePath: "" }))}
+          />
         </div>
 
         <section className="rerelease-editor">
@@ -741,7 +738,7 @@ function AddSetForm() {
               </strong>
 
               <small>
-                {imagePreviewPath}
+                {form.imageFile ? (isTurkish ? "Kaydet ile yüklenir" : "Uploads on save") : imagePreviewPath}
               </small>
             </div>
 
@@ -821,6 +818,8 @@ function getSetErrorMessage(
   error,
   isTurkish
 ) {
+  const uploadError = imageUploadError(error, isTurkish);
+  if (uploadError) return uploadError;
   const code =
     error?.code ||
     error?.message ||

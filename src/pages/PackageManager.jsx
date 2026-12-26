@@ -1,3 +1,6 @@
+import CatalogImagePicker from "../components/CatalogImagePicker";
+import { imageUploadError } from "../services/catalogImageService";
+import { packageImagePath } from "../services/catalogImagePolicy.mjs";
 import {
   useEffect,
   useMemo,
@@ -283,6 +286,8 @@ function PackageManager() {
   ] = useState(false);
 
 
+  const [packageImage, setPackageImage] = useState({file: null, path: ""});
+
   const [
     saving,
     setSaving,
@@ -503,6 +508,7 @@ function PackageManager() {
   ======================================================= */
 
   function resetPackageForm() {
+    setPackageImage({file: null, path: ""});
     setSelectedPackageNumber(
       ""
     );
@@ -566,6 +572,7 @@ function PackageManager() {
         );
 
 
+    setPackageImage({file: null, path: ""});
     setSelectedPackageNumber(
       value
     );
@@ -652,6 +659,7 @@ function PackageManager() {
   function loadPackageIntoForm(
     packageData
   ) {
+    setPackageImage({file: null, path: packageData.imagePath || ""});
     const number =
       packageData.packageNumber ||
       packageData.id;
@@ -998,6 +1006,8 @@ function PackageManager() {
           selectedFigureIds,
 
         variants,
+        imageFile: packageImage.file,
+        imagePath: packageImage.path,
       });
 
 
@@ -1016,9 +1026,9 @@ function PackageManager() {
       );
 
 
-      setSelectedPackageNumber(
-        normalizedPackageNumber
-      );
+      const saved = nextPackages.find(item => item.packageNumber === normalizedPackageNumber);
+      if (saved) loadPackageIntoForm(saved);
+      else setSelectedPackageNumber(normalizedPackageNumber);
 
 
       setMessage(
@@ -1142,6 +1152,7 @@ function PackageManager() {
 
 
             <select
+              disabled={saving}
               value={
                 selectedSetNumber
               }
@@ -1266,6 +1277,7 @@ function PackageManager() {
                         }
                         type="button"
                         className="existing-package-button"
+                        disabled={saving}
                         onClick={
                           () =>
                             loadPackageIntoForm(
@@ -1401,8 +1413,8 @@ function PackageManager() {
 
                         <p>
                           {isTurkish
-                            ? "Bu paket varyantlı. Her varyant görselini ayrı kaydet:"
-                            : "This package has variants. Save each variant image separately:"}
+                            ? "Her varyant için yeni görsel seç veya mevcut görseli koru:"
+                            : "Choose a new image for each variant or keep the existing image:"}
                         </p>
 
 
@@ -1442,6 +1454,15 @@ function PackageManager() {
                                   public/images/packages/
                                   {fileName}
                                 </small>
+                                <CatalogImagePicker
+                                  key={fullPackageId + "-" + variant.id}
+                                  file={variant.imageFile}
+                                  disabled={saving}
+                                  isTurkish={isTurkish}
+                                  existingPath={packageImagePath({setNumber: selectedSetNumber, packageNumber: selectedPackageNumber}, variant)}
+                                  showPreview
+                                  onSelect={file => setVariants(current => current.map(v => v.id === variant.id ? {...v, imageFile: file} : v))}
+                                />
 
                               </div>
                             );
@@ -1455,8 +1476,8 @@ function PackageManager() {
                       <>
                         <p>
                           {isTurkish
-                            ? "Paket görselini şu dosya adıyla kaydet:"
-                            : "Save the package image using this filename:"}
+                            ? "Yeni görsel seç veya mevcut dosyayı kullan:"
+                            : "Choose a new image or keep the existing file:"}
                         </p>
 
 
@@ -1469,6 +1490,15 @@ function PackageManager() {
                           public/images/packages/
                           {packageImageFileName}
                         </p>
+                        <CatalogImagePicker
+                          key={fullPackageId}
+                          file={packageImage.file}
+                          disabled={saving}
+                          isTurkish={isTurkish}
+                          existingPath={packageImage.path || packageImagePath({setNumber: selectedSetNumber, packageNumber: selectedPackageNumber})}
+                          showPreview
+                          onSelect={file => setPackageImage(current => ({...current, file}))}
+                        />
                       </>
 
                     )}
@@ -1498,6 +1528,7 @@ function PackageManager() {
                     type="text"
                     inputMode="numeric"
                     placeholder="04"
+                    disabled={saving}
                     value={
                       selectedPackageNumber
                     }
@@ -1519,6 +1550,7 @@ function PackageManager() {
 
 
                   <select
+                    disabled={saving}
                     value={
                       packageType
                     }
@@ -1671,6 +1703,7 @@ function PackageManager() {
                     <button
                       type="button"
                       className="admin-secondary-button"
+                      disabled={saving}
                       onClick={
                         addVariant
                       }
@@ -1713,6 +1746,7 @@ function PackageManager() {
                             <button
                               type="button"
                               className="rerelease-remove-button"
+                              disabled={saving}
                               onClick={
                                 () =>
                                   removeVariant(
@@ -2040,6 +2074,8 @@ function getPackageErrorMessage(
   error,
   isTurkish
 ) {
+  const uploadError = imageUploadError(error, isTurkish);
+  if (uploadError) return uploadError;
   const code =
     error?.code ||
     error?.message ||
