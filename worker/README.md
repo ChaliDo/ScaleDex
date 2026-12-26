@@ -1,39 +1,66 @@
 # ScaleDex catalog uploads — review-only, zero-cost configuration
 
-The Firebase Spark project, existing documents, image files and Hosting stay as they are.
-No migration, delete, re-seed or billing changes. New/edited records may store a Cloudinary
-URL in the existing `boxImagePath` / `imagePath` fields, and optionally in package/variant
-`imagePath`. Old package images continue resolving by the same file naming convention.
+The existing Firebase Spark production project, Firestore documents/rules, legacy images
+and Hosting stay as they are. AshDex uses its own existing Cloudinary environment; do not
+alter that account, presets or assets. New/edited ScaleDex records may store an ImageKit URL
+in the existing image path fields, including optional package/variant imagePath. No migration,
+delete, re-seed or production billing changes.
 
-## Before any deployment
+## Free plans and safety
 
-- Confirm an account is on **Cloudinary Free**, no card or paid add-ons, and **Cloudflare Workers Free**. Do not enable PAYG, R2, Firebase Storage or Blaze.
-- Cloudinary Free: 25 credits shared between storage, image bandwidth and transformations; one credit equals 1 GB image bandwidth, 1 GB storage or 1,000 transformations. If usage exceeds quota, delivery/upload may eventually be disabled. Monitor usage; don't upgrade automatically.
-- Workers Free: 100,000 requests/day, 10 ms CPU/request. This proxy enforces 2 MiB JPG/PNG/WebP and no overwrite. Real uploads on Free must be tested, including CPU limits.
-- Use a dedicated Cloudinary product environment/account with **no unsigned upload presets**, no paid add-ons, no default upload transformations/backups that consume unnecessary credits. The public catalogue URL is intentional. API credentials must never enter Git, Vite env or client.
-- Only deploy Worker after owner approval. Use a separate test Firebase project/admin and Cloudinary test environment first; update vars and secrets for testing. Do not point a local test at production Firestore.
-- Set Worker secrets via Cloudflare dashboard or Wrangler secrets: FIREBASE_API_KEY (matching Firebase project's public web API key; Identity Toolkit API must be allowed), CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET. Configure exact ALLOWED_ORIGINS (include localhost only for isolated tests).
-- Set VITE_CATALOG_UPLOAD_URL to the deployed Worker HTTPS base URL in the frontend build environment. Without it, the picker is disabled and current legacy workflow still works.
-- Worker verifies project/expiry claims and calls Google's accounts.lookup with the actual Firebase ID token. Only the configured admin UID can upload. It checks disabled/revoked accounts, validates MIME/size/magic bytes and requests unique non-overwriting assets. No unsigned Cloudinary preset. The Worker does not access Firestore or log tokens/passwords.
-- Review the current production Firestore rules independently: writes to sets, figures and packages must remain admin-only. No rules change is made here. Check existing Firebase export/backup options without enabling billing; use a read-only local export under owner supervision if needed, not a reseed. Do not merge/deploy until backup and/or restore plan reviewed.
+- Use a dedicated **ImageKit Media Processing + DAM Forever Free** account ($0, 20 GB monthly
+  bandwidth, 3 GB fixed DAM storage), **Cloudflare Workers Free** (100,000 requests/day,
+  10 ms CPU/request), and Firebase Spark. Do not enable PAYG, paid add-ons, R2, Storage or Blaze.
+  Free service limits may stop uploads/delivery; monitor quota, never upgrade automatically.
+- Server-side Upload API v1 uses an ImageKit private key via HTTPS Basic Auth. Only the Worker
+  has the private key. Prefer a restricted key with media read/write and no account management
+  access, if available. Never paste private keys into GitHub, Vite, chat, or client code.
+- Worker verifies the actual Firebase ID token with Google's accounts.lookup and permits only
+  the configured admin UID. It checks account status, file size (2 MiB), MIME and magic bytes,
+  creates unique UUID filenames with overwrite disabled under /scaledex/{boxes,figures,packages},
+  and checks the returned ImageKit URL and file path. No anonymous/unsigned upload route.
+  The Worker does not access Firestore or log tokens. The catalog images are intentionally public.
+- No existing asset is deleted, overwritten, or moved. The app still resolves legacy image
+  paths and older URLs, and caches the new remote images after an online view.
 
-## Tests and rollout
+## Isolated test setup
 
-Run `node --test tests/catalog-upload.test.mjs`, `npm ci`, `npm run lint`, `npm run build`.
-Test non-admin rejection, invalid and oversized files, offline/failed upload, create/edit set and figure,
-fixed package and each variant, no-file metadata edits, legacy image paths, existing package ownership,
-cached display on mobile, and failure before Firestore save. Use test project only.
-No production deploy, no live records mutated by this branch.
+1. Cloudflare Worker: scaledex-catalog-upload-test. A dedicated Firebase Spark project,
+   scaledex-upload-test, and its web app have been created. Use its Google Auth, not production.
+   The committed Wrangler config is test-only; don't deploy it to a production-named Worker.
+2. In Worker Settings → Variables and secrets, set FIREBASE_PROJECT_ID=scaledex-upload-test,
+   ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173, ADMIN_UID (test Firebase user UID),
+   IMAGEKIT_ID (the default endpoint ID shown in https://ik.imagekit.io/<id>), and secrets
+   FIREBASE_API_KEY (test project's public web key; allow Identity Toolkit) and IMAGEKIT_PRIVATE_KEY.
+   The missing variables fail closed. Do not copy production UID, keys, data, or origins.
+3. Use an isolated local test application: `npm ci`, then `npm run dev -- --mode upload-test`.
+   This explicit mode is hard-wired to the separate test Firebase project. In
+   .env.upload-test.local set VITE_CATALOG_UPLOAD_URL=https://scaledex-catalog-upload-test.chalicosplay.workers.dev
+   and VITE_TEST_ADMIN_UID=<test user UID>. Without a test UID the admin interface is disabled.
+   Google sign-in is enabled on the test project. Sign in and obtain the UID from test Authentication.
+   For catalog form testing, create an empty Spark Firestore only in this test project with
+   restrictive test rules and synthetic records. Never copy or use production records for testing.
+   An ordinary production build preserves its original Firebase configuration. Never publish a
+   test-mode build to production.
+4. Run `node --test tests/catalog-upload.test.mjs`, `npm run lint`, `npm run build` and
+   `npm run build -- --mode upload-test`. These are local/mocked tests, not real provider verification.
+   Verify actual mobile camera/gallery, set/figure/fixed package/variant forms, admin/non-admin,
+   quota failures, offline behavior and 2 MiB upload within the Workers Free CPU limit.
+   HEIC is unsupported; use JPG, PNG, or WebP.
 
-Only after review and explicit go-ahead, configure a free Worker and frontend endpoint, then deploy Hosting
-once. Future catalogue uploads need no redeploy. Cloudinary images first need to be viewed online before
-being available in the limited runtime cache. The app does not delete existing or orphaned remote images:
-a failed database write after a successful upload may leave an unused asset; manual review/cleanup only.
-HEIC is unsupported; use JPG, PNG or WebP. Free service quotas and availability are not indefinite guarantees.
+## Before production
+
+Review current production Firestore rules independently: catalog writes must be admin-only.
+Create a read-only backup and verify restore plan without enabling billing. Do not merge or
+deploy production until owner explicitly approves and real isolated integration tests pass.
+Then configure the production-specific Worker and frontend endpoint in the approved rollout.
+No automatic upgrade, migration, or deletion. A failed database write after successful upload
+may leave an orphan; cleanup is manual and requires separate review.
 
 References:
-- https://cloudinary.com/pricing
-- https://cloudinary.com/documentation/billing_and_plans
-- https://cloudinary.com/documentation/authentication_signatures
+- https://imagekit.io/plans/
+- https://imagekit.io/docs/api-keys
+- https://imagekit.io/docs/api-overview
+- https://imagekit.io/docs/integration/javascript
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/lookup

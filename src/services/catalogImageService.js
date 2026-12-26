@@ -1,6 +1,6 @@
 import { auth } from "../firebase/auth";
 import { ADMIN_UID } from "../config/admin";
-import { validImage, IMAGE_KINDS, catalogImagePath } from "./catalogImagePolicy.mjs";
+import { validImage, IMAGE_KINDS, catalogImagePath, validUploadedImageUrl } from "./catalogImagePolicy.mjs";
 
 const endpoint = import.meta.env.VITE_CATALOG_UPLOAD_URL;
 const uploaded = new WeakMap();
@@ -21,7 +21,7 @@ export async function uploadCatalogImage(kind, file) {
   });
   if (!response.ok) throw fail(response.status === 403 || response.status === 401 ? "IMAGE_UPLOAD_FORBIDDEN" : "IMAGE_UPLOAD_FAILED");
   const { url } = await response.json();
-  if (typeof url !== "string" || !url.startsWith("https://res.cloudinary.com/")) throw fail("IMAGE_UPLOAD_FAILED");
+  if (!validUploadedImageUrl(url, kind)) throw fail("IMAGE_UPLOAD_FAILED");
   uploaded.set(file, { kind, uid: user.uid, url });
   return url;
 }

@@ -17,3 +17,15 @@ export function packageImagePath(packageData, variant) {
   if (!num || !pkg) return "";
   return `/images/packages/${num.padStart(3,"0")}-${pkg.padStart(2,"0")}${id ? "-" + id : ""}.jpg`;
 }
+// Accept only newly uploaded public ScaleDex image URLs; existing paths are untouched.
+export function validUploadedImageUrl(value, kind) {
+  if (typeof value !== "string" || !IMAGE_KINDS.includes(kind)) return false;
+  try {
+    const url = new URL(value);
+    const parts = url.pathname.split("/");
+    return url.origin === "https://ik.imagekit.io" && !url.username && !url.password &&
+      !url.search && !url.hash && parts.length === 5 && /^[a-z0-9_-]+$/i.test(parts[1]) &&
+      parts[2] === "scaledex" && parts[3] === kind &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(parts[4]);
+  } catch { return false; }
+}

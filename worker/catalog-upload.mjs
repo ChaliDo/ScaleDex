@@ -16,7 +16,7 @@ async function isAdmin(request, env, fetcher) {
   const payload = claims(token);
   if (payload.aud !== env.FIREBASE_PROJECT_ID || payload.iss !== "https://securetoken.google.com/" + env.FIREBASE_PROJECT_ID || payload.sub !== env.ADMIN_UID || !(payload.exp > Date.now()/1000)) return false;
   const response = await fetcher("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_API_KEY), {
-    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({idToken: token}),
+    method: "POST", redirect: "error", headers: {"Content-Type":"application/json"}, body: JSON.stringify({idToken: token}),
   });
   if (!response.ok) return false;
   const { users } = await response.json();
@@ -52,25 +52,33 @@ export async function handleUpload(request, env, fetcher = fetch) {
     "Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Vary":"Origin"
   }});
   if (request.method !== "POST") return json(405,{error:"method"},origin);
-  if (!env.FIREBASE_API_KEY || !env.FIREBASE_PROJECT_ID || !env.ADMIN_UID || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET || !/^[a-z0-9_-]+$/i.test(env.CLOUDINARY_CLOUD_NAME || "")) return json(503,{error:"not_configured"},origin);
+  if (!env.FIREBASE_API_KEY || !env.FIREBASE_PROJECT_ID || !env.ADMIN_UID || !env.IMAGEKIT_PRIVATE_KEY || !/^[a-z0-9_-]+$/i.test(env.IMAGEKIT_ID || "")) return json(503,{error:"not_configured"},origin);
   try {
     if (!await isAdmin(request,env,fetcher)) return json(403,{error:"admin_required"},origin);
     if (!IMAGE_TYPES.includes(request.headers.get("Content-Type"))) return json(415,{error:"image_type"},origin);
     if (Number(request.headers.get("Content-Length")) > MAX_IMAGE_BYTES) return json(413,{error:"size"},origin);
     const blob = await readLimited(request);
     if (!blob?.size || !await matchesImage(blob)) return json(400,{error:"invalid_image"},origin);
-    const publicId = "scaledex/" + kind + "/" + crypto.randomUUID();
+    const folder = "/scaledex/" + kind;
+    const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type];
+    const fileName = crypto.randomUUID() + "." + extension;
+    const filePath = folder + "/" + fileName;
     const form = new FormData();
-    form.set("file",blob,"catalog-image");
-    form.set("public_id",publicId);
-    form.set("overwrite","false");
-    const resp = await fetcher("https://api.cloudinary.com/v1_1/" + env.CLOUDINARY_CLOUD_NAME + "/image/upload", {
-      method:"POST", headers:{Authorization:"Basic " + btoa(env.CLOUDINARY_API_KEY + ":" + env.CLOUDINARY_API_SECRET)},body:form,
+    form.set("file",blob,fileName);
+    form.set("fileName",fileName);
+    form.set("folder",folder);
+    form.set("useUniqueFileName","false");
+    form.set("overwriteFile","false");
+    form.set("isPrivateFile","false");
+    const resp = await fetcher("https://upload.imagekit.io/api/v1/files/upload", {
+      method:"POST", redirect:"error", headers:{Authorization:"Basic " + btoa(env.IMAGEKIT_PRIVATE_KEY + ":")},body:form,
     });
     if (!resp.ok) return json(502,{error:"provider_upload_failed"},origin);
     const result = await resp.json();
-    const url = new URL(result.secure_url);
-    if (url.origin !== "https://res.cloudinary.com" || !url.pathname.startsWith("/"+env.CLOUDINARY_CLOUD_NAME+"/image/upload/") || result.public_id !== publicId) return json(502,{error:"provider_response"},origin);
+    const url = new URL(result.url);
+    if (url.origin !== "https://ik.imagekit.io" || url.pathname !== "/" + env.IMAGEKIT_ID + filePath ||
+        url.username || url.password || url.search || url.hash || result.filePath !== filePath ||
+        result.fileType !== "image") return json(502,{error:"provider_response"},origin);
     return json(200,{url:url.href},origin);
   } catch { return json(502,{error:"upload_unavailable"},origin); }
 }
